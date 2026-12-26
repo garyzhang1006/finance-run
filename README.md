@@ -1,12 +1,14 @@
 # Finance Run
 
-![The title screen: a runner with a piggy-bank backpack on a street of flat, printed-looking houses](docs/title.png)
+[![The title screen: a runner with a piggy-bank backpack on a street of flat, printed-looking houses](docs/title.png)](https://garyzhang1006.github.io/finance-run/)
 
 A free browser runner that teaches kids (around ages 8 to 12) how money works. You dash through four worlds grabbing coins, jump over BUY NOW carts, dodge scam pop-ups, run through the right lane at quiz gates, and make a real money choice at every payday while saving up for a goal you picked. Every world ends in a final rush: a faster stretch with gold coins in one lane and that world's traps in the others.
 
 ## Play
 
-No install or build step. Open `index.html` in a modern browser, or serve the folder with any static host (GitHub Pages works as is).
+Play it in your browser: **https://garyzhang1006.github.io/finance-run/**
+
+To run your own copy, open `index.html` in a modern browser. There's no install or build step, and any static host can serve the folder.
 
 ## Controls
 
