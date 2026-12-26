@@ -436,12 +436,13 @@ test("Random play through menus, shop, pause, and runs never breaks a money rule
 });
 test("Content: every card has 3 choices and lessons, quiz answers fit their signs", async () => {
   await fresh();
-  await frame.contentDocument.fonts.load("23px Ranchers").catch(() => {});
-  const bad = run(`(() => { const out = []; const c = document.createElement("canvas").getContext("2d"); c.font = "23px Ranchers, sans-serif";
+  await frame.contentDocument.fonts.load("19px Ranchers").catch(() => {});
+  // signs are set at 23px and shrink to fit 132 units; below 19px they get hard to read at speed
+  const bad = run(`(() => { const out = []; const c = document.createElement("canvas").getContext("2d"); c.font = "19px Ranchers, sans-serif";
     WORLDS.forEach((wd, wi) => {
       if (wd.cards.length !== STRETCHES) out.push(wi + " has " + wd.cards.length + " cards");
       wd.cards.forEach((cd, ci) => { if (cd.c.length !== 3) out.push(wi + "." + ci + " choices"); cd.c.forEach(ch => { if (!ch.x || !ch.tag) out.push(wi + "." + ci + " missing lesson"); }); });
-      wd.quiz.forEach(q => { if (q.a.length !== 3 || !q.why) out.push(q.q); q.a.forEach(a => { if (c.measureText(a).width > 140) out.push("long answer: " + a); }); });
+      wd.quiz.forEach(q => { if (q.a.length !== 3 || !q.why) out.push(q.q); q.a.forEach(a => { if (c.measureText(a).width > 132) out.push("long answer: " + a); }); });
       if (wd.quiz.length < gatesPerWorld()) out.push(wi + " needs " + gatesPerWorld() + " quiz questions");
     }); return out; })()`);
   eq(bad.length, 0, bad.join("; "));
