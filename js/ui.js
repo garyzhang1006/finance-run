@@ -24,12 +24,24 @@ function btn(cls, txt, onClick, art) {
   b.appendChild(document.createTextNode(txt));
   return b;
 }
+/* Each stamp is cut to its real size with one mask. Repeating a small tile looks the same in Chrome,
+   but Safari rounds the tiles and the holes drift inward. */
+const cutStamp = window.ResizeObserver && new ResizeObserver(list => {
+  for (const { target: s } of list) {
+    const w = s.offsetWidth, h = s.offsetHeight;
+    if (!w || !h) continue;
+    const r = parseFloat(getComputedStyle(s).getPropertyValue("--hole")) || 3;
+    const url = `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" preserveAspectRatio="none"><path d="${Art.edge(w, h, r)}"/></svg>`)}")`;
+    s.style.webkitMaskImage = url; s.style.maskImage = url;
+  }
+});
 /* a perforated stamp holding a picture on a colored ground */
 function stamp(cls, art, tint) {
   const s = el("span", "stamp " + (cls || "")), g = el("span", "ground");
   if (tint) g.style.background = tint;
   if (art) g.appendChild(typeof art === "string" ? Art.svg(art) : art);
   s.appendChild(g);
+  if (cutStamp) cutStamp.observe(s);
   return s;
 }
 /* a round postmark: words around the ring, something big in the middle, wavy cancel lines on the side */

@@ -131,5 +131,18 @@ const Art = (() => {
     }
     g.restore();
   }
-  return { svg, draw, names: Object.keys(PICS) };
+  /* the outline of a stamp as path data: straight edges bitten by half circles of radius r, corners left whole */
+  function edge(w, h, r) {
+    const nx = Math.max(2, Math.round(w / (r * 3))), ny = Math.max(2, Math.round(h / (r * 3))), sx = w / nx, sy = h / ny, out = ["M0 0"];
+    const bite = (x0, y0, x1, y1) => out.push(`L${x0.toFixed(2)} ${y0.toFixed(2)}A${r} ${r} 0 0 0 ${x1.toFixed(2)} ${y1.toFixed(2)}`);
+    for (let i = 1; i < nx; i++) bite(i * sx - r, 0, i * sx + r, 0);
+    out.push(`L${w} 0`);
+    for (let i = 1; i < ny; i++) bite(w, i * sy - r, w, i * sy + r);
+    out.push(`L${w} ${h}`);
+    for (let i = nx - 1; i > 0; i--) bite(i * sx + r, h, i * sx - r, h);
+    out.push(`L0 ${h}`);
+    for (let i = ny - 1; i > 0; i--) bite(0, i * sy + r, 0, i * sy - r);
+    return out.join("") + "Z";
+  }
+  return { svg, draw, edge, names: Object.keys(PICS) };
 })();

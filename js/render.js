@@ -63,21 +63,7 @@ const Render = (() => {
   /* a stamp: straight paper edges bitten by a row of half circles */
   const stampPaths = {};
   function stamp(x, y, w, h, f, r = 3) {
-    const key = w + "x" + h + "x" + r;
-    let q = stampPaths[key];
-    if (!q) {
-      q = stampPaths[key] = new Path2D();
-      const nx = Math.round(w / (r * 3)), ny = Math.round(h / (r * 3)), sx = w / nx, sy = h / ny;
-      q.moveTo(0, 0);
-      for (let i = 1; i < nx; i++) q.arc(i * sx, 0, r, Math.PI, 0, true);
-      q.lineTo(w, 0);
-      for (let i = 1; i < ny; i++) q.arc(w, i * sy, r, -Math.PI / 2, Math.PI / 2, true);
-      q.lineTo(w, h);
-      for (let i = nx - 1; i > 0; i--) q.arc(i * sx, h, r, 0, Math.PI, true);
-      q.lineTo(0, h);
-      for (let i = ny - 1; i > 0; i--) q.arc(0, i * sy, r, Math.PI / 2, -Math.PI / 2, true);
-      q.closePath();
-    }
+    const key = w + "x" + h + "x" + r, q = stampPaths[key] || (stampPaths[key] = new Path2D(Art.edge(w, h, r)));
     cx.save(); cx.translate(x, y); cx.fillStyle = f; cx.fill(q); cx.restore();
   }
   /* flecks of bare paper showing through a flat ink, the way cheap color printing does */
@@ -531,7 +517,16 @@ const Render = (() => {
 
   return {
     resize, draw, title, portrait, view,
-    float(x, y, txt, color) { if (!reducedMotion) fx.push({ kind: "txt", x, y, txt, color, life: 0.9 }); },
+    float(x, y, txt, color) {
+      if (reducedMotion) return;
+      // a new label replaces an older one it would cover; two from the same moment stack
+      fx = fx.filter(f => {
+        if (f.kind !== "txt" || Math.abs(f.x - x) > 60 || Math.abs(f.y - y) > 27) return true;
+        if (f.life < 0.9) return false;
+        y = f.y - 28; return true;
+      });
+      fx.push({ kind: "txt", x, y, txt, color, life: 0.9 });
+    },
     burst(x, y, color, n) {
       if (reducedMotion) return;
       for (let i = 0; i < n; i++) { const a = Math.random() * 6.28, sp = rand(110, 280); fx.push({ kind: "dot", x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 140, color, r: rand(2, 4.5), life: rand(0.3, 0.6) }); }
