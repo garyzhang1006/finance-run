@@ -1,4 +1,6 @@
-# Finance Run: Money Quest
+# Finance Run
+
+![The title screen: a runner with a piggy-bank backpack on a street of flat, printed-looking houses](docs/title.png)
 
 A free browser runner that teaches kids (around ages 8 to 12) how money works. You dash through four worlds grabbing coins, jump over BUY NOW carts, dodge scam pop-ups, run through the right lane at quiz gates, and make a real money choice at every payday while saving up for a goal you picked. Every world ends in a final rush: a faster stretch with gold coins in one lane and that world's traps in the others.
 
@@ -10,10 +12,10 @@ No install or build step. Open `index.html` in a modern browser, or serve the fo
 
 | Action | Keyboard | Touch |
 | --- | --- | --- |
-| Switch lanes | Up / Down or W / S | Swipe up or down, or the ▲ ▼ buttons |
-| Jump | Space | Tap the track, or the JUMP button |
+| Switch lanes | Up / Down or W / S | Swipe up or down, or the arrow buttons |
+| Jump | Space | Tap the track, or the Jump button |
 | Pick a choice | 1, 2, 3 | Tap |
-| Pause | P or Esc | ⏸ button |
+| Pause | P or Esc | Pause button, top right |
 | Mute | M | Pause menu |
 
 The game pauses itself when the tab or window loses focus.
@@ -24,10 +26,10 @@ Each world has its own money rule, five payday decisions, and ten quiz-gate ques
 
 | World | Money rule | Topics |
 | --- | --- | --- |
-| 🏡 Allowance Alley | Needs first. Pay yourself first. | Needs vs. wants, impulse buys, wait-a-week rule, spend/save/give, where to keep savings |
-| 🍋 Hustle Harbor | Profit = money in minus money out. | Pricing, profit, income, reinvesting, opportunity cost, "guaranteed" deals |
-| 🌴 Interest Island | Saved money grows. Time makes it grow faster. | Interest, compound interest, inflation, stocks vs. index funds, staying calm in a market drop |
-| 🌃 Future City | Borrowing costs money. Protect what you have. | Borrowing and interest, debt payoff, budgeting, taxes, online scams |
+| Allowance Alley | Needs first. Pay yourself first. | Needs vs. wants, impulse buys, wait-a-week rule, spend/save/give, where to keep savings |
+| Hustle Harbor | Profit = money in minus money out. | Pricing, profit, income, reinvesting, opportunity cost, "guaranteed" deals |
+| Interest Island | Saved money grows. Time makes it grow faster. | Interest, compound interest, inflation, stocks vs. index funds, staying calm in a market drop |
+| Future City | Borrowing costs money. Protect what you have. | Borrowing and interest, debt payoff, budgeting, taxes, online scams |
 
 The mechanics carry the lessons too:
 
@@ -50,11 +52,13 @@ Plain HTML, CSS, and JavaScript with no dependencies or build step.
 index.html        screens and HUD markup
 css/style.css     all styling
 js/content.js     the curriculum: worlds, decision cards, quiz gates, shop, badges
+js/art.js         the picture set, drawn once for both the page and the canvas
 js/sfx.js         sound effects and music, synthesized with WebAudio (no audio files)
 js/game.js        game state, rules, spawning, collisions, paydays, grading
 js/render.js      canvas drawing
 js/ui.js          panels, HUD updates, input, and the main loop
 tests/index.html  regression tests (see below)
+DESIGN.md         the look: colors, type, stamps, and what to avoid
 ```
 
 To add or edit lessons, change `js/content.js`; the comment at the top lists every effect a choice can have. Each decision card keeps at least one free choice so a player with an empty wallet is never stuck.
@@ -63,7 +67,7 @@ Money is stored in whole cents so interest never drifts. Game speed is frame-rat
 
 ## Tests
 
-`tests/index.html` runs 36 regression checks against the real game in an iframe: money math at payday, debt and borrowing, every decision card's money adding up, frame-rate independence, blocked storage, lane alignment, pause, both quiz gates in each stretch, traps, the shop, the coin streak, the final rush layout and bonus, keyboard keys, swipes and touch buttons, the title and pause menus, every world's drawing, screen shake after a game over, sound in a hidden tab, and a full 4-world run. One check is a seeded random-input fuzz run through menus, the shop, pause, and four full runs that fails on any negative or fractional balance, impossible hearts or joy, or a panel left open mid-run. Browsers block file-to-file iframe access, so serve the folder first:
+`tests/index.html` runs 38 regression checks against the real game in an iframe: money math at payday, debt and borrowing, every decision card's money adding up, frame-rate independence, blocked storage, lane alignment, pause, both quiz gates in each stretch, traps, the shop, the coin streak, the final rush layout and bonus, keyboard keys, swipes and touch buttons, the title and pause menus, every world's drawing, the money strip on five screen sizes, screen shake after a game over, sound in a hidden tab, and a full 4-world run. One check is a seeded random-input fuzz run through menus, the shop, pause, and four full runs that fails on any negative or fractional balance, impossible hearts or joy, or a panel left open mid-run. Browsers block file-to-file iframe access, so serve the folder first:
 
 ```bash
 python3 -m http.server 8000

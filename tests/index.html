@@ -5,12 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Finance Run tests</title>
 <style>
-  body { font: 15px/1.4 ui-monospace, Menlo, monospace; margin: 16px; background: #fffaf0; color: #2b1d5c; }
+  body { font: 15px/1.4 ui-monospace, Menlo, monospace; margin: 16px; background: #e3efe0; color: #15323b; }
   h1 { font-size: 20px; }
   #summary { font-weight: 700; margin: 8px 0 12px; }
-  .pass { color: #16a874; } .fail { color: #d62839; }
+  .pass { color: #1c6b41; } .fail { color: #a82a22; }
   li { margin: 2px 0; }
-  iframe { width: 900px; height: 560px; border: 2px solid #2b1d5c; }
+  iframe { width: 900px; height: 560px; border: 2px solid #15323b; }
 </style>
 </head>
 <body>
@@ -117,7 +117,7 @@ test("Collision lanes match the lanes drawn on screen", async () => {
 test("Pausing shows a pause panel and freezes the run", async () => {
   await fresh(); startRun();
   const r = run(`(() => { S.mode = "run"; togglePause(); const d = S.dist; update(0.5);
-    return [S.mode, document.getElementById("overlay").classList.contains("on"), document.getElementById("panel").textContent.includes("PAUSED"), S.dist === d]; })()`);
+    return [S.mode, document.getElementById("overlay").classList.contains("on"), document.getElementById("panel").textContent.includes("Paused"), S.dist === d]; })()`);
   eq(r[0], "paused", "mode"); ok(r[1] && r[2], "pause panel visible"); ok(r[3], "road froze");
 });
 test("Lanes can't change while paused or during a payday card", async () => {
@@ -320,7 +320,7 @@ test("Title and pause menus: how-to, badges, sound, music, and quit to menu all 
   const r = run(`(() => {
     const $ = id => document.getElementById(id), open = () => $("overlay").classList.contains("on"), out = [];
     const panelBtn = t => [...document.querySelectorAll("#panel button")].find(b => b.textContent.includes(t));
-    $("btn-howto").click(); out.push(open() && /HOW TO PLAY/.test($("panel").textContent));
+    $("btn-howto").click(); out.push(open() && /How to play/.test($("panel").textContent));
     panelBtn("Got it").click(); out.push(!open());
     $("btn-badges").click(); out.push($("panel").querySelectorAll(".badge").length === BADGES.length);
     panelBtn("Back").click(); out.push(!open() && document.activeElement === $("btn-badges"));
@@ -369,8 +369,8 @@ test("Every world draws every item, hat, power, and the rush gates without error
 test("A new best needs a higher net worth, even when the old best was $0", async () => {
   await fresh(); startRun();
   const r = run(`(() => { store.set("best", 0); Object.assign(S, { wallet: 0, savings: 0, invest: 0, debt: 500, hearts: 1, mode: "run" });
-    endRun("hearts"); return [store.get("best", null), /NEW BEST/.test(document.getElementById("panel").textContent)]; })()`);
-  eq(r[0], 0, "best stays $0 after a -$5 run"); eq(r[1], false, "no NEW BEST label");
+    endRun("hearts"); return [store.get("best", null), /New best/.test(document.getElementById("panel").textContent)]; })()`);
+  eq(r[0], 0, "best stays $0 after a -$5 run"); eq(r[1], false, "no New best label");
 });
 test("Losing the last heart to a scam doesn't leave the report card shaking", async () => {
   await fresh(); startRun();
@@ -436,7 +436,8 @@ test("Random play through menus, shop, pause, and runs never breaks a money rule
 });
 test("Content: every card has 3 choices and lessons, quiz answers fit their signs", async () => {
   await fresh();
-  const bad = run(`(() => { const out = []; const c = document.createElement("canvas").getContext("2d"); c.font = "19px 'Lilita One', sans-serif";
+  await frame.contentDocument.fonts.load("23px Ranchers").catch(() => {});
+  const bad = run(`(() => { const out = []; const c = document.createElement("canvas").getContext("2d"); c.font = "23px Ranchers, sans-serif";
     WORLDS.forEach((wd, wi) => {
       if (wd.cards.length !== STRETCHES) out.push(wi + " has " + wd.cards.length + " cards");
       wd.cards.forEach((cd, ci) => { if (cd.c.length !== 3) out.push(wi + "." + ci + " choices"); cd.c.forEach(ch => { if (!ch.x || !ch.tag) out.push(wi + "." + ci + " missing lesson"); }); });
@@ -444,6 +445,28 @@ test("Content: every card has 3 choices and lessons, quiz answers fit their sign
       if (wd.quiz.length < gatesPerWorld()) out.push(wi + " needs " + gatesPerWorld() + " quiz questions");
     }); return out; })()`);
   eq(bad.length, 0, bad.join("; "));
+});
+
+/* ---------- the stamp-book look ---------- */
+test("Every picture the content asks for exists, and no emoji are left", async () => {
+  await fresh();
+  const bad = run(`(() => { const out = [], have = new Set(Art.names);
+    const need = [...GOALS, ...SHOP, ...BADGES, ...WORLDS.flatMap(w => w.cards)];
+    need.forEach(x => { if (!have.has(x.art)) out.push((x.name || x.t) + " wants " + x.art); });
+    document.querySelectorAll("[data-art]").forEach(n => { if (!have.has(n.dataset.art)) out.push("page wants " + n.dataset.art); });
+    const emoji = /[\\u{1F000}-\\u{1FAFF}\\u{2600}-\\u{27BF}]/u;
+    if (emoji.test(JSON.stringify([WORLDS, SHOP, BADGES, GOALS, TIPS]))) out.push("emoji in content");
+    if (emoji.test(document.body.textContent)) out.push("emoji on the page");
+    return out; })()`);
+  eq(bad.length, 0, bad.slice(0, 5).join("; "));
+});
+test("The money strip fits every screen with all its numbers showing", async () => {
+  for (const [wd, ht] of [[1280, 720], [768, 1024], [844, 390], [390, 844], [320, 568]]) {
+    await fresh(wd, ht); startRun();
+    const bad = run(`(() => { Object.assign(S, { wallet: 12375, savings: 16420, rate: .05, combo: 117, invest: 4210, debt: 2035 }); UI.hud();
+      return [...document.querySelectorAll(".hud > *")].filter(n => n.getClientRects().length && (n.getBoundingClientRect().right > innerWidth + 1 || n.getBoundingClientRect().left < 0)).map(n => n.id || n.className); })()`);
+    eq(bad.length, 0, wd + "x" + ht + " runs off screen: " + bad.join(", "));
+  }
 });
 
 /* ---------- runner ---------- */

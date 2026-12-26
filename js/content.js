@@ -29,26 +29,26 @@
    ================================================================= */
 
 const GOALS = [
-  { id: "bike",    emoji: "🚲", name: "New Bike",     price: 120, blurb: "A starter goal. Very doable." },
-  { id: "puppy",   emoji: "🐶", name: "Puppy Fund",   price: 200, blurb: "Takes a real saving plan." },
-  { id: "console", emoji: "🎮", name: "Game Console", price: 300, blurb: "Hard mode. Save hard, run smart." }
+  { id: "bike",    art: "bike", name: "New Bike",     price: 120, blurb: "A starter goal. Very doable." },
+  { id: "puppy",   art: "puppy", name: "Puppy Fund",   price: 200, blurb: "Takes a real saving plan." },
+  { id: "console", art: "console", name: "Game Console", price: 300, blurb: "Hard mode. Save hard, run smart." }
 ];
 
 const RUNNERS = [
-  { id: "penny",  name: "Penny",  body: "#ff6fb5", trim: "#ffd84d", skin: "#ffd9b8", hair: "#5a2d0c" },
-  { id: "nico",   name: "Nico",   body: "#34d1bf", trim: "#ffffff", skin: "#c98b5e", hair: "#1b1035" },
-  { id: "buck",   name: "Buck",   body: "#ff9f1c", trim: "#2b2d42", skin: "#8d5b3c", hair: "#0d0d0d" }
+  { id: "penny", name: "Penny", style: "pony", body: "#d8392b", shade: "#a82a22", trim: "#fffdf6", stripe: true, legs: "#2a69ac", legsShade: "#1d4d82", shoe: "#ffbb24", skin: "#f6cfae", ear: "#e6b28c", hair: "#b8541f" },
+  { id: "nico",  name: "Nico",  style: "cap",  body: "#8dc26f", shade: "#5f9a48", trim: "#ffbb24", brim: "#e88a12", legs: "#fff1cf", legsShade: "#dcc592", shoe: "#d8392b", skin: "#cf955f", ear: "#b47b49", hair: "#22191a" },
+  { id: "buck",  name: "Buck",  style: "afro", body: "#ffbb24", shade: "#d98f12", trim: "#fffdf6", stripe: true, legs: "#c93a66", legsShade: "#962849", shoe: "#fffdf6", skin: "#8f5a3c", ear: "#74452c", hair: "#1a1416" }
 ];
 
 const WORLDS = [
  {
-  id: "allowance", name: "Allowance Alley", emoji: "🏡",
+  id: "allowance", name: "Allowance Alley",
   rule: "Needs first. Pay yourself first.",
   intro: "You get an allowance every payday. Grab coins, dodge the BUY NOW carts, and decide where your money goes.",
   income: 10,
   rush: { name: "Mega Sale Stampede", tip: "Jump the carts or switch lanes. Keep your gold!", threats: ["cart", "cart"] },
   cards: [
-   { emoji: "💵", t: "Bonus cash!",
+   { art: "note", t: "Bonus cash!",
      b: "You earned an extra $10 for helping clean the garage. The candy shop is right there, glowing.",
      c: [
       { l: "Spend all $10 on candy", e: { joy: 6 }, tag: "Needs vs. wants",
@@ -58,7 +58,7 @@ const WORLDS = [
       { l: "Put all $10 in savings", e: { saveIn: 10, joy: -2 }, tag: "Saving",
         x: "Super saver! A little fun money keeps saving from feeling like a punishment, so don't forget to enjoy some of it later." }
      ] },
-   { emoji: "🏦", t: "Where should savings live?",
+   { art: "bank", t: "Where should savings live?",
      b: "You have money to keep safe. Where does it go?",
      c: [
       { l: "In a sock under my bed", e: { joy: 1 }, tag: "Keeping money safe",
@@ -68,7 +68,7 @@ const WORLDS = [
       { l: "A kids' savings account at a bank", e: { rate: 0.03 }, tag: "Interest",
         x: "Banks *pay you extra* for keeping money there. That extra is called *interest*. Game interest is super-sized (3% every payday) so you can watch it work. Real banks pay about 1% to 5% a YEAR." }
      ] },
-   { emoji: "🤖", t: "The toy aisle trap",
+   { art: "robot", t: "The toy aisle trap",
      b: "A light-up robot costs $18. You didn't want it five minutes ago. Now you NEED it. Or do you?",
      c: [
       { l: "Buy it right now!", e: { wallet: -18, joy: 3 }, tag: "Impulse buying",
@@ -78,7 +78,7 @@ const WORLDS = [
       { l: "Make it a goal and save $5 toward it", e: { toSave: 5, joy: 2 }, tag: "Goal setting",
         x: "Turning a want into a *goal* is a pro move. Getting something you saved up for feels way better than grabbing it." }
      ] },
-   { emoji: "🎂", t: "Birthday money from Grandma",
+   { art: "cake", t: "Birthday money from Grandma",
      b: "Grandma's card has $20 inside! How do you split it?",
      c: [
       { l: "Spend all $20 on a new game", e: { joy: 6 }, tag: "Spend, save, give",
@@ -88,7 +88,7 @@ const WORLDS = [
       { l: "Save all $20", e: { saveIn: 20, joy: 1 }, tag: "Saving",
         x: "Your goal just jumped $20 closer. Gifts are the easiest money to save because you weren't counting on them." }
      ] },
-   { emoji: "👟", t: "Shoes or a game skin?",
+   { art: "shoe", t: "Shoes or a game skin?",
      b: "Your sneakers have a giant hole. New ones cost $15. A cool game skin also costs $15. You can only pick one.",
      c: [
       { l: "The skin, obviously", e: { wallet: -15, joy: -1 }, tag: "Needs vs. wants",
@@ -113,13 +113,13 @@ const WORLDS = [
   ]
  },
  {
-  id: "hustle", name: "Hustle Harbor", emoji: "🍋",
+  id: "hustle", name: "Hustle Harbor",
   rule: "Profit = money in minus money out.",
   intro: "Time to earn! You run a lemonade stand by the docks. Smart business choices can raise your income for the rest of the run.",
   income: 10,
   rush: { name: "Rush Hour at the Docks", tip: "Grab the gold, skip the 'guaranteed' deals!", threats: ["cart", "scam"] },
   cards: [
-   { emoji: "🍋", t: "Lemonade stand: set your price",
+   { art: "lemon", t: "Lemonade stand: set your price",
      b: "Lemons, sugar, and cups cost $8. Mom pays for them and you pay her back from sales. What do you charge per cup?",
      c: [
       { l: "$5 a cup. Big money!", e: { wallet: 2, joy: -1 }, tag: "Pricing",
@@ -129,7 +129,7 @@ const WORLDS = [
       { l: "10 cents a cup", e: { joy: -2 }, tag: "Pricing",
         x: "30 cups sold, but sales were only $3, so Mom covered the rest and you made *zero*. A price has to at least *cover your costs*." }
      ] },
-   { emoji: "🐕", t: "A dog-walking job",
+   { art: "leash", t: "A dog-walking job",
      b: "Your neighbor will pay you to walk their dog, Biscuit, every week.",
      c: [
       { l: "Yes! +$3 every payday", e: { income: 3, joy: 2 }, tag: "Income",
@@ -139,7 +139,7 @@ const WORLDS = [
       { l: "Nah, I'd rather play", e: { joy: 3 }, tag: "Opportunity cost",
         x: "Free time matters too! Every choice gives something up. Here you traded money for play. That trade is called *opportunity cost*." }
      ] },
-   { emoji: "📣", t: "Your stand needs customers",
+   { art: "megaphone", t: "Your stand needs customers",
      b: "A poster kit costs $6. Or you could make signs yourself.",
      c: [
       { l: "Buy posters ($6): +$2 every payday", e: { wallet: -6, income: 2 }, tag: "Reinvesting",
@@ -149,7 +149,7 @@ const WORLDS = [
       { l: "No ads. People will find me.", e: {}, tag: "Business",
         x: "Customers can't buy from you if they *don't know you exist*." }
      ] },
-   { emoji: "🍪", t: "A 'guaranteed' deal",
+   { art: "cookie", t: "A 'guaranteed' deal",
      b: "A kid with a cookie stand says: give me $10 today and I'll give you $30 tomorrow. Guaranteed!",
      c: [
       { l: "Deal! Free money!", e: { wallet: -10, joy: -3 }, tag: "Scams",
@@ -159,7 +159,7 @@ const WORLDS = [
       { l: "Team up: lemonade AND cookies", e: { income: 1, joy: 3 }, tag: "Business",
         x: "Partnering can grow both businesses. Good deals are *fair and clear* for both sides, with nothing 'guaranteed'. *+$1 every payday.*" }
      ] },
-   { emoji: "🌅", t: "Summer's over. Now what?",
+   { art: "sunset", t: "Summer's over. Now what?",
      b: "Your stand made money all summer. What do you do with your wallet?",
      c: [
       { l: "Pizza party for the crew ($12)", e: { wallet: -12, joy: 6, gave: 4 }, tag: "Balance",
@@ -184,13 +184,13 @@ const WORLDS = [
   ]
  },
  {
-  id: "island", name: "Interest Island", emoji: "🌴",
+  id: "island", name: "Interest Island",
   rule: "Saved money grows. Time makes it grow faster.",
   intro: "On this island, money grows on trees. Well, kind of. Learn how interest and investing make money bigger while you sleep.",
   income: 10,
   rush: { name: "Compound Coast", tip: "Every gold coin grows your streak. Don't break it!", threats: ["cart", "cart"] },
   cards: [
-   { emoji: "🏦", t: "The island bank's offer",
+   { art: "bank", t: "The island bank's offer",
      b: "Island Bank offers a savings account that pays 5% every payday. Compare that with what your savings earn now.",
      c: [
       { l: "Switch to the 5% account", e: { rate: 0.05 }, tag: "Comparing rates",
@@ -200,7 +200,7 @@ const WORLDS = [
       { l: "Take $10 out for ice cream", e: { saveOut: 10, wallet: -10, joy: 4 }, tag: "Saving",
         x: "Yum. But money pulled out of savings *stops growing*. Savings work best when you leave them alone." }
      ] },
-   { emoji: "⏰", t: "Save now or save later?",
+   { art: "clock", t: "Save now or save later?",
      b: "You can put $10 into savings today. Your cousin says to wait, because there's always next time.",
      c: [
       { l: "Put $10 in right now", e: { toSave: 10, joy: 1 }, tag: "Compound interest",
@@ -210,7 +210,7 @@ const WORLDS = [
       { l: "Forget it, buy a snorkel ($10)", e: { wallet: -10, joy: 4 }, tag: "Opportunity cost",
         x: "Fun! Just know that a dollar spent today can't grow into more dollars tomorrow." }
      ] },
-   { emoji: "🍫", t: "Why does candy cost more?",
+   { art: "chocolate", t: "Why does candy cost more?",
      b: "Your favorite chocolate bar cost $1.00 last year. Now it's $1.10. What happened?",
      c: [
       { l: "The store is being mean", e: {}, tag: "Inflation",
@@ -220,17 +220,17 @@ const WORLDS = [
       { l: "Buy 20 bars now before it gets worse ($20)", e: { wallet: -20, joy: 2 }, tag: "Inflation",
         x: "A mountain of chocolate that might melt first! Stocking up isn't the fix. *Letting savings grow* is the better way to beat inflation." }
      ] },
-   { emoji: "📈", t: "Own a piece of a company",
+   { art: "share", t: "Own a piece of a company",
      b: "A stock is a tiny piece of ONE company. An index fund owns tiny pieces of hundreds of companies. Which do you buy?",
      c: [
       { l: "$10 on one trendy company", e: { invest: 10, risk: "high" }, tag: "Risk",
-        x: "One company can soar or crash. Putting *all your eggs in one basket* is risky! Watch your 📈 number swing at each payday." },
+        x: "One company can soar or crash. Putting *all your eggs in one basket* is risky! Watch your invested money swing at each payday." },
       { l: "$10 in an index fund", e: { invest: 10, risk: "low" }, tag: "Diversification",
         x: "That's *diversification*: owning lots of companies so one bad one can't sink you. Investments can drop for a while, but over many years they have usually grown." },
       { l: "Not yet, keep it in savings", e: {}, tag: "Risk",
         x: "Totally fine. *Invest only money you won't need for a long time.*" }
      ] },
-   { emoji: "📉", t: "The market just dropped!",
+   { art: "dip", t: "The market just dropped!",
      b: "Breaking news: stocks fell 20% today! If you own investments, they just shrank. Everyone online is panicking.",
      c: [
       { l: "SELL everything before it drops more!", e: { investPct: -0.2, sellAll: true, joy: -2 }, tag: "Patience",
@@ -255,13 +255,13 @@ const WORLDS = [
   ]
  },
  {
-  id: "future", name: "Future City", emoji: "🌃",
+  id: "future", name: "Future City",
   rule: "Borrowing costs money. Protect what you have.",
   intro: "A sneak peek at grown-up money: borrowing, budgets, taxes, and the trickiest scams yet. Final world, fastest traps!",
   income: 10,
   rush: { name: "Scam Swarm", tip: "Pop-ups everywhere! Each one bites your wallet. Find the safe lane.", threats: ["scam", "cart"] },
   cards: [
-   { emoji: "🙋", t: "Borrow from your big sister?",
+   { art: "sister", t: "Borrow from your big sister?",
      b: "You want a $20 game right now. Your sister will lend you the money, but you have to pay her back $25.",
      c: [
       { l: "Borrow it! Pay her later.", e: { debt: 25, joy: 4 }, tag: "Borrowing",
@@ -271,7 +271,7 @@ const WORLDS = [
       { l: "Pay with my own $20", e: { wallet: -20, joy: 4 }, tag: "Borrowing",
         x: "Your own money means *no debt and no interest*. That's the cheapest way to buy anything." }
      ] },
-   { emoji: "🎡", t: "A budget for the fair",
+   { art: "wheel", t: "A budget for the fair",
      b: "Your parents give you $30 for the fair: rides, food, and games. How do you plan the day?",
      c: [
       { l: "Spend it all on the first 3 rides", e: { joy: 1 }, tag: "Budgeting",
@@ -281,7 +281,7 @@ const WORLDS = [
       { l: "Plan it AND bring $5 home to save", e: { saveIn: 5, joy: 5 }, tag: "Budgeting",
         x: "Budget master! You had a great day *and* had money left to save." }
      ] },
-   { emoji: "🧾", t: "Debt check!",
+   { art: "bill", t: "Debt check!",
      b: "Any money you owe has been growing with interest every payday. What's your plan?",
      c: [
       { l: "Pay off as much as I can", e: { payDebt: "max" }, tag: "Paying off debt",
@@ -294,7 +294,7 @@ const WORLDS = [
         x: "Debt never disappears on its own. *Interest makes it bigger* every payday you wait.",
         x0: "You have no debt, so ignoring it works this time! For people who do owe money, ignoring it makes it bigger." }
      ] },
-   { emoji: "🏫", t: "Where do taxes go?",
+   { art: "school", t: "Where do taxes go?",
      b: "Your aunt's paycheck says some money went to 'taxes'. Where does it go?",
      c: [
       { l: "The government just keeps it", e: {}, tag: "Taxes",
@@ -304,7 +304,7 @@ const WORLDS = [
       { l: "Nowhere. It's a mistake.", e: {}, tag: "Taxes",
         x: "It's on purpose! Taxes pay for *schools, roads, parks, libraries, and firefighters*." }
      ] },
-   { emoji: "🎁", t: "FINAL BOSS: FREE GEMS!!!",
+   { art: "bait", t: "Final boss: FREE GEMS!!!",
      b: "A pop-up flashes: 'YOU WON 10,000 FREE GEMS! Type your parent's password and card number in 60 seconds to claim!'",
      c: [
       { l: "Type it in! FREE GEMS!", e: { wallet: -15, hearts: -1, joy: -4 }, tag: "Online safety",
@@ -332,32 +332,32 @@ const WORLDS = [
 
 /* between-world shop: wants, needs, protection, and giving */
 const SHOP = [
-  { id: "shield", emoji: "🛡️", name: "Emergency Fund", price: 8, kind: "Protection",
+  { id: "shield", art: "shield", name: "Emergency Fund", price: 8, kind: "Protection",
     note: "Start the next world with a shield that blocks one trap." },
-  { id: "heart",  emoji: "❤️", name: "Health Checkup", price: 6, kind: "Need",
+  { id: "heart",  art: "heart", name: "Health Checkup", price: 6, kind: "Need",
     note: "+1 heart (max 3). Taking care of yourself is a need." },
-  { id: "shades", emoji: "😎", name: "Cool Shades", price: 5, kind: "Want", hat: "shades",
+  { id: "shades", art: "shades", name: "Cool Shades", price: 5, kind: "Want", hat: "shades",
     note: "Pure style. +3 joy." },
-  { id: "crown",  emoji: "👑", name: "Golden Crown", price: 15, kind: "Want", hat: "crown",
+  { id: "crown",  art: "crown", name: "Golden Crown", price: 15, kind: "Want", hat: "crown",
     note: "Very fancy. Very want. +6 joy." },
-  { id: "donate", emoji: "🐾", name: "Donate to the Shelter", price: 3, kind: "Give",
+  { id: "donate", art: "paw", name: "Donate to the Shelter", price: 3, kind: "Give",
     note: "Helps rescue animals. +3 joy." }
 ];
 
 const BADGES = [
-  { id: "spotter",  emoji: "🕵️", name: "Scam Spotter",   how: "Dodge 15 scam pop-ups in one run" },
-  { id: "saver",    emoji: "🐷", name: "Super Saver",    how: "Finish with savings worth your whole goal" },
-  { id: "whiz",     emoji: "🧠", name: "Quiz Whiz",      how: "Get 36 of 40 quiz gates right" },
-  { id: "compound", emoji: "✨", name: "Compound Champ", how: "Earn $15 in interest" },
-  { id: "heart",    emoji: "💝", name: "Big Heart",      how: "Give $10 to others" },
-  { id: "streak",   emoji: "🔥", name: "On Fire",        how: "Grab 40 coins in a row" },
-  { id: "debtfree", emoji: "🧾", name: "Debt Free",      how: "Finish all 4 worlds owing $0" },
-  { id: "boss",     emoji: "🍋", name: "Business Boss",  how: "Raise your income to $16 a payday" },
-  { id: "investor", emoji: "📈", name: "Investor",       how: "Finish holding investments" },
-  { id: "untouch",  emoji: "🦸", name: "Untouchable",    how: "Finish all 4 worlds with 3 hearts" },
-  { id: "goal",     emoji: "🏆", name: "Goal Getter",    how: "Reach your savings goal" },
-  { id: "balance",  emoji: "😊", name: "Happy & Wealthy", how: "Reach your goal with joy at 70+" },
-  { id: "rush",     emoji: "⚡", name: "Rush Master",    how: "Finish a final rush without getting hit" }
+  { id: "spotter",  art: "lens", name: "Scam Spotter",   how: "Dodge 15 scam pop-ups in one run" },
+  { id: "saver",    art: "pig", name: "Super Saver",    how: "Finish with savings worth your whole goal" },
+  { id: "whiz",     art: "bulb", name: "Quiz Whiz",      how: "Get 36 of 40 quiz gates right" },
+  { id: "compound", art: "stack", name: "Compound Champ", how: "Earn $15 in interest" },
+  { id: "heart",    art: "gift", name: "Big Heart",      how: "Give $10 to others" },
+  { id: "streak",   art: "flame", name: "On Fire",        how: "Grab 40 coins in a row" },
+  { id: "debtfree", art: "paid", name: "Debt Free",      how: "Finish all 4 worlds owing $0" },
+  { id: "boss",     art: "lemon", name: "Business Boss",  how: "Raise your income to $16 a payday" },
+  { id: "investor", art: "sprout", name: "Investor",       how: "Finish holding investments" },
+  { id: "untouch",  art: "cape", name: "Untouchable",    how: "Finish all 4 worlds with 3 hearts" },
+  { id: "goal",     art: "cup", name: "Goal Getter",    how: "Reach your savings goal" },
+  { id: "balance",  art: "joyHigh", name: "Happy & Wealthy", how: "Reach your goal with joy at 70+" },
+  { id: "rush",     art: "bolt", name: "Rush Master",    how: "Finish a final rush without getting hit" }
 ];
 
 const TIPS = [

@@ -284,8 +284,8 @@ function grab(e, sx, magnet) {
   val = Math.round(val * streakMult());
   S.wallet += val; S.stretchCoins += val; S.coinsTotal += val;
   if (e.gold && S.rush) S.rush.gold += val;
-  const col = e.k === "cash" ? "#2ee59d" : "#ffd84d";
-  Render.float(sx, y - 20, val < 100 ? `+${val}¢` : "+" + fmt(val), col);
+  const col = e.k === "cash" ? INK.leaf : INK.gold;
+  Render.float(sx, y - 20, val < 100 ? `+${val}¢` : "+" + fmt(val), INK.green);
   Render.burst(sx, y, col, magnet ? 4 : e.gold ? 10 : 7);
   Sfx.play(e.k === "cash" ? "cash" : "coin", S.combo);
   if (streakTier() > tierBefore) UI.streakUp(streakTier());
@@ -293,7 +293,7 @@ function grab(e, sx, magnet) {
 }
 
 function breakStreak() {
-  if (S.combo >= STREAK_STEP && !reducedMotion) Render.float(G.PX, S.py - 70, "streak lost", "#ff9f1c");
+  if (S.combo >= STREAK_STEP && !reducedMotion) Render.float(G.PX, S.py - 70, "streak lost", INK.red);
   S.combo = 0;
   dirty();
 }
@@ -301,11 +301,11 @@ function breakStreak() {
 function power(e, sx) {
   e.done = true;
   const y = laneY(e.lane);
-  Render.burst(sx, y, "#7b5cff", 14);
+  Render.burst(sx, y, INK.paper, 14);
   Sfx.play("power");
-  if (e.p === "shield") { S.shield = Math.min(2, S.shield + 1); UI.toast("🛡️ Emergency fund! Blocks one trap", "good"); }
-  if (e.p === "x2") { S.x2 = 7; UI.toast("✖️2 Compound boost! Coins count double", "good"); }
-  if (e.p === "magnet") { S.magnet = 7; UI.toast("🧲 Auto-saver magnet! Coins come to you", "good"); }
+  if (e.p === "shield") { S.shield = Math.min(2, S.shield + 1); UI.toast("Emergency fund! It blocks one trap", "good", 1900, "shield"); }
+  if (e.p === "x2") { S.x2 = 7; UI.toast("Double coins for 7 seconds", "good", 1900, "x2"); }
+  if (e.p === "magnet") { S.magnet = 7; UI.toast("Auto-saver magnet! Coins come to you", "good", 1900, "magnet"); }
   dirty();
 }
 
@@ -316,8 +316,8 @@ function hit(e, sx) {
   if (S.shield > 0) {
     S.shield--; S.invuln = 0.9;
     Sfx.play("shield");
-    Render.burst(sx, y, "#4cc9ff", 16);
-    UI.toast("🛡️ Your emergency fund covered it!", "good");
+    Render.burst(sx, y, INK.sky, 16);
+    UI.toast("Your emergency fund covered it!", "good", 1900, "shield");
     dirty(); return;
   }
   S.trapsHit++; S.invuln = 1.1;
@@ -327,20 +327,20 @@ function hit(e, sx) {
     const cost = Math.min(S.wallet, Math.max(cents(2 + S.world * 0.5), Math.round(S.wallet * 0.12)));
     S.wallet -= cost;
     Sfx.play("hit");
-    Render.float(sx, y - 30, cost ? "-" + fmt(cost) : "$0 left!", "#ff5a5f");
-    UI.toast(!cost ? "🛒 Impulse cart! Lucky your wallet was empty"
-      : S.trapsHit <= 2 ? `🛒 Impulse buy! -${fmt(cost)}. Money in savings is safe from carts!`
-      : `🛒 Impulse buy! -${fmt(cost)}`, "bad");
+    Render.float(sx, y - 30, cost ? "-" + fmt(cost) : "$0 left!", INK.red);
+    UI.toast(!cost ? "Impulse cart! Lucky your wallet was empty"
+      : S.trapsHit <= 2 ? `Impulse buy! -${fmt(cost)}. Money in savings is safe from carts!`
+      : `Impulse buy! -${fmt(cost)}`, "bad", 1900, "cart");
   } else {
     const cost = Math.min(S.wallet, Math.max(cents(4 + S.world), Math.round(S.wallet * 0.2)));
     S.wallet -= cost;
     if (!e.rush) S.hearts--;
     Sfx.play("scam");
-    Render.float(sx, y - 30, (e.rush ? "" : "-❤️ ") + (cost ? "-" + fmt(cost) : "$0 left!"), "#ff5a5f");
-    UI.toast(pickOne(SCAM_LESSONS), "bad");
+    Render.float(sx, y - 30, (e.rush ? "" : "-1 heart  ") + (cost ? "-" + fmt(cost) : "$0 left!"), INK.red);
+    UI.toast(pickOne(SCAM_LESSONS), "bad", 1900, "trap");
     if (S.hearts <= 0) { dirty(); endRun("hearts"); return; }
   }
-  Render.burst(sx, y, "#ff5a5f", 12);
+  Render.burst(sx, y, INK.red, 12);
   dirty();
 }
 
@@ -353,12 +353,13 @@ function resolveGate(g) {
     S.quizRight++; S.worldQuizRight++;
     S.wallet += 200; S.stretchCoins += 200; S.coinsTotal += 200;
     Sfx.play("right");
+    S.cheer = 0.7;
     Render.confetti(G.PX, S.py);
-    UI.banner(g, true, `✅ Correct! +$2. ${g.why}`);
+    UI.banner(g, true, `Correct! +$2. ${g.why}`);
   } else {
     S.combo = 0;
     Sfx.play("wrong");
-    UI.banner(g, false, `❌ It was "${g.answers[g.okLane]}". ${g.why}`);
+    UI.banner(g, false, `It was “${g.answers[g.okLane]}”. ${g.why}`);
   }
   dirty();
 }
@@ -370,11 +371,11 @@ function finishRush() {
   if (R.hits === 0) {
     S.perfectRushes++;
     S.wallet += RUSH_BONUS; S.stretchCoins += RUSH_BONUS; S.coinsTotal += RUSH_BONUS;
-    Sfx.play("right"); Render.confetti(G.PX, S.py);
-    UI.toast(`🏆 PERFECT RUSH! +${fmt(RUSH_BONUS)} bonus`, "good", 2600);
+    Sfx.play("right"); S.cheer = 1; Render.confetti(G.PX, S.py);
+    UI.toast(`Perfect rush! +${fmt(RUSH_BONUS)} bonus`, "good", 2600, "cup");
   } else {
     Sfx.play("payday");
-    UI.toast(R.gold ? `⚡ Rush done! +${fmt(R.gold)} in gold` : "⚡ Rush done! Next time, grab the gold in the safe lane", "good", 2600);
+    UI.toast(R.gold ? `Rush done! +${fmt(R.gold)} in gold` : "Rush done! Next time, grab the gold in the safe lane", "good", 2600, "bolt");
   }
   dirty();
 }
@@ -447,11 +448,11 @@ function applyChoice(e) {
   S.wallet = Math.max(0, S.wallet);
   dirty();
   return [
-    ["💵 Wallet", S.wallet - b.wallet, true], ["🐷 Savings", S.savings - b.savings, true],
-    ["📈 Invested", S.invest - b.invest, true], ["🧾 Owed", S.debt - b.debt, true, true],
-    ["💼 Income/payday", S.incomeBonus - b.income, true], ["😊 Joy", S.joy - b.joy],
-    ["❤️ Hearts", S.hearts - b.hearts], ["🛡️ Shield", S.shield - b.shield],
-    ["🏦 Interest", Math.round((S.rate - b.rate) * 100), false, false, "%"]
+    ["Wallet", S.wallet - b.wallet, true], ["Savings", S.savings - b.savings, true],
+    ["Invested", S.invest - b.invest, true], ["Owed", S.debt - b.debt, true, true],
+    ["Pay each payday", S.incomeBonus - b.income, true], ["Joy", S.joy - b.joy],
+    ["Hearts", S.hearts - b.hearts], ["Shield", S.shield - b.shield],
+    ["Interest", Math.round((S.rate - b.rate) * 100), false, false, "%"]
   ].filter(d => d[1] !== 0);
 }
 

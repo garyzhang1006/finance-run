@@ -3,89 +3,77 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Finance Run: Money Quest</title>
+<title>Finance Run</title>
 <meta name="description" content="A free money-skills runner game for kids. Grab coins, dodge impulse buys and scams, answer quiz gates, and save up for your goal across 4 worlds.">
-<meta name="theme-color" content="#5fcfff">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%AA%99%3C/text%3E%3C/svg%3E">
+<meta name="theme-color" content="#9fd3da">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Ccircle cx='24' cy='24' r='22' fill='%23e88a12'/%3E%3Ccircle cx='24' cy='24' r='17' fill='%23ffbb24'/%3E%3Cpath d='M29.5 18.5c-1-2-3-3-5.5-3-3 0-5.500 1.500-5.500 4.200 0 5.600 11.500 2.800 11.500 8.600 0 2.700-2.600 4.200-6 4.200-2.800 0-5-1.200-6-3.300M24 12v24' fill='none' stroke='%238a4a2c' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&family=Lilita+One&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Andika:wght@400;700&family=Ranchers&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css">
 </head>
-<body>
+<body data-screen="title" data-world="0">
 
-<!-- ============ TITLE ============ -->
-<section class="screen on" id="screen-title" aria-labelledby="logo">
-  <div class="rays" aria-hidden="true"></div>
-  <div class="floaties" aria-hidden="true">
-    <span style="--x:6%;--d:11s;--w:0s">🪙</span><span style="--x:20%;--d:14s;--w:3s">💵</span>
-    <span style="--x:36%;--d:12s;--w:6s">🐷</span><span style="--x:63%;--d:13s;--w:1s">📈</span>
-    <span style="--x:78%;--d:10s;--w:4s">🪙</span><span style="--x:91%;--d:15s;--w:7s">💰</span>
-  </div>
-  <div class="title-card">
-    <p class="kicker">4 worlds · 20 paydays · 1 big goal</p>
-    <h1 class="logo" id="logo"><span class="l1">Finance</span><span class="l2">Run!</span></h1>
-    <p class="tagline">Grab coins, dodge <b>BUY NOW</b> carts and scam pop-ups, beat the quiz gates, and save up for something awesome.</p>
-    <div class="pickers">
-      <div class="picker">
-        <h2 class="pick-hd"><span>1</span> Pick your runner</h2>
-        <div class="pick-row" id="pick-runner" role="radiogroup" aria-label="Runner"></div>
-      </div>
-      <div class="picker">
-        <h2 class="pick-hd"><span>2</span> Pick your savings goal</h2>
-        <div class="pick-row" id="pick-goal" role="radiogroup" aria-label="Savings goal"></div>
-      </div>
-    </div>
-    <button class="btn btn-go" id="btn-play">Let's run! ▶</button>
-    <div class="title-row">
-      <button class="btn btn-small" id="btn-howto">❓ How to play</button>
-      <button class="btn btn-small" id="btn-badges">🏅 Badges <span id="badge-count">0/13</span></button>
-      <button class="btn btn-small" id="btn-sound" aria-pressed="true">🔊 Sound</button>
-    </div>
-    <p class="best" id="best"></p>
-  </div>
-</section>
-
-<!-- ============ GAME ============ -->
-<section class="screen" id="screen-game" aria-label="Game">
+<!-- ============ GAME: the road is always there, the title sits on top of it ============ -->
+<section class="screen on" id="screen-game" aria-label="Game">
   <div id="stage-wrap">
-    <canvas id="stage"></canvas>
+    <canvas id="stage" aria-hidden="true"></canvas>
 
     <header class="hud">
-      <div class="hud-money">
-        <div class="chip wallet" title="Wallet: money you can spend. Traps take from here."><span class="ic">💵</span><span class="lbl">Wallet</span><b id="h-wallet">$0</b></div>
-        <div class="chip savings" title="Savings: safe from traps. Earns interest at a bank."><span class="ic">🐷</span><span class="lbl">Savings</span><b id="h-savings">$0</b><small id="h-rate"></small></div>
-        <div class="chip invest" id="c-invest" hidden title="Investments: can go up or down each payday."><span class="ic">📈</span><b id="h-invest">$0</b></div>
-        <div class="chip debt" id="c-debt" hidden title="Debt: money you owe. Grows 10% every payday."><span class="ic">🧾</span><b id="h-debt">$0</b></div>
+      <div class="chip wallet" title="Wallet: money you can spend. Traps take from here."><i data-art="wallet"></i><span class="lbl">Wallet</span><b id="h-wallet">$0</b></div>
+      <div class="chip savings" title="Savings: safe from traps. Earns interest at a bank."><i data-art="pig"></i><span class="lbl">Savings</span><b id="h-savings">$0</b><small id="h-rate"></small></div>
+      <div class="chip invest" id="c-invest" hidden title="Investments: can go up or down each payday."><i data-art="sprout"></i><span class="lbl">Invested</span><b id="h-invest">$0</b></div>
+      <div class="chip debt" id="c-debt" hidden title="Debt: money you owe. Grows 10% every payday."><i data-art="bill"></i><span class="lbl">Owed</span><b id="h-debt">$0</b></div>
+      <div class="hud-goal" title="Your goal: savings plus investments. Each stamp is a tenth of the price.">
+        <span class="goal-pic" id="h-goal-pic"></span>
+        <div class="goalbar" id="h-goal-stamps" aria-hidden="true"></div>
+        <b id="h-goal-text">$0 of $120</b>
       </div>
-      <div class="hud-goal" title="Your goal: savings plus investments">
-        <span class="goal-emoji" id="h-goal-emoji">🚲</span>
-        <div class="goalbar"><i id="h-goal-fill"></i></div>
-        <b id="h-goal-text">$0 / $120</b>
-      </div>
-      <div class="hud-right">
-        <span class="chip streak" id="c-streak" hidden title="Coin streak: every 5 coins in a row, coins are worth 10% more. Missing a coin or hitting a trap resets it."><span class="ic">🔥</span><b id="h-streak">0</b><small id="h-mult"></small></span>
-        <span class="hearts" id="h-hearts" role="img" aria-label="3 hearts"></span>
-        <span class="chip joy" title="Joy: money is for living too!"><span class="ic" id="h-joy-ic">😊</span><b id="h-joy">60</b></span>
-        <button class="icon-btn" id="btn-pause" aria-label="Pause">⏸</button>
-      </div>
+      <div class="chip streak" id="c-streak" hidden title="Coin streak: every 5 coins in a row, coins are worth 10% more. Missing a coin or hitting a trap resets it."><i data-art="flame"></i><b id="h-streak">0</b><small id="h-mult"></small></div>
+      <div class="hearts" id="h-hearts" role="img" aria-label="3 hearts"></div>
+      <div class="chip joy" title="Joy: money is for living too."><i id="h-joy-ic"></i><b id="h-joy">60</b></div>
+      <button class="icon-btn" id="btn-pause" aria-label="Pause"><i data-art="pause"></i></button>
     </header>
 
     <div class="trip">
-      <span class="trip-label" id="trip-label">Allowance Alley · Payday 1 of 5</span>
-      <div class="tripbar"><i id="trip-fill"></i><span class="gate-mark" id="gate-mark">❓</span><span class="gate-mark" id="gate-mark2">❓</span><span class="rush-mark" id="rush-mark" hidden>⚡</span><span class="pay-mark">💰</span></div>
+      <span class="trip-label" id="trip-label">Allowance Alley, payday 1 of 5</span>
+      <div class="tripbar"><i id="trip-fill"></i><span class="mark gate-mark" id="gate-mark" data-art="question" hidden></span><span class="mark gate-mark" id="gate-mark2" data-art="question" hidden></span><span class="mark rush-mark" id="rush-mark" data-art="bolt" hidden></span><span class="mark pay-mark" data-art="coin"></span></div>
     </div>
     <div class="powers" id="powers" aria-live="polite"></div>
     <div class="banner" id="banner" aria-live="polite"></div>
-    <div class="toast" id="toast" aria-live="polite"></div>
+    <div class="toast" id="toast" role="status"></div>
     <div class="countdown" id="countdown" aria-hidden="true"></div>
-    <div class="rotate-hint" aria-hidden="true">📱↔️ Turn your screen sideways for a bigger track!</div>
+    <div class="rotate-hint" aria-hidden="true">Turn your screen sideways for a longer view of the road</div>
   </div>
   <div class="touch" id="touch" aria-hidden="true">
-    <div class="touch-l"><button id="t-up" tabindex="-1">▲</button><button id="t-down" tabindex="-1">▼</button></div>
-    <button id="t-jump" class="t-jump" tabindex="-1">JUMP ⤴</button>
+    <button id="t-up" tabindex="-1"><i data-art="up"></i></button>
+    <button id="t-down" tabindex="-1"><i data-art="down"></i></button>
+    <button id="t-jump" class="t-jump" tabindex="-1"><i data-art="jump"></i>Jump</button>
   </div>
 </section>
+
+<!-- ============ TITLE ============ -->
+<main class="screen on" id="screen-title" aria-labelledby="logo">
+  <div class="title">
+    <div class="title-lead">
+      <h1 class="logo" id="logo" aria-label="Finance Run"><span aria-hidden="true">F<span class="dot-i">ı<i data-art="coin"></i></span>nance</span> <span aria-hidden="true">Run</span></h1>
+      <p class="tagline">Run for coins, jump the BUY NOW carts, dodge the scams, and save up for one big thing.</p>
+      <button class="btn btn-go" id="btn-play">Start running</button>
+      <p class="best" id="best"></p>
+    </div>
+    <div class="pickers">
+      <h2 class="pick-hd" id="hd-goal">What are you saving for?</h2>
+      <div class="pick-row goals" id="pick-goal" role="radiogroup" aria-labelledby="hd-goal"></div>
+      <h2 class="pick-hd" id="hd-runner">Who’s running?</h2>
+      <div class="pick-row runners" id="pick-runner" role="radiogroup" aria-labelledby="hd-runner"></div>
+    </div>
+    <div class="title-row">
+      <button class="btn btn-small" id="btn-howto">How to play</button>
+      <button class="btn btn-small" id="btn-badges">Badges <span id="badge-count">0 of 13</span></button>
+      <button class="btn btn-small" id="btn-sound" aria-pressed="true">Sound on</button>
+    </div>
+  </div>
+</main>
 
 <!-- one overlay for every panel: plans, paydays, shop, pause, results -->
 <div class="overlay" id="overlay">
@@ -93,6 +81,7 @@
 </div>
 
 <script src="js/content.js"></script>
+<script src="js/art.js"></script>
 <script src="js/sfx.js"></script>
 <script src="js/game.js"></script>
 <script src="js/render.js"></script>

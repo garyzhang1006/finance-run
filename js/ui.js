@@ -18,66 +18,104 @@ function rich(tag, cls, str) {
   });
   return n;
 }
-function btn(cls, txt, onClick) { const b = el("button", cls, txt); b.type = "button"; b.addEventListener("click", onClick); return b; }
+function btn(cls, txt, onClick, art) {
+  const b = el("button", cls); b.type = "button"; b.addEventListener("click", onClick);
+  if (art) b.appendChild(Art.svg(art));
+  b.appendChild(document.createTextNode(txt));
+  return b;
+}
+/* a perforated stamp holding a picture on a colored ground */
+function stamp(cls, art, tint) {
+  const s = el("span", "stamp " + (cls || "")), g = el("span", "ground");
+  if (tint) g.style.background = tint;
+  if (art) g.appendChild(typeof art === "string" ? Art.svg(art) : art);
+  s.appendChild(g);
+  return s;
+}
+/* a round postmark: words around the ring, something big in the middle, wavy cancel lines on the side */
+let markCount = 0;
+function postmark(cls, top, mid, bottom, waves) {
+  const NS = "http://www.w3.org/2000/svg", id = "pm" + markCount++;
+  const mk = (tag, at, txt) => { const n = document.createElementNS(NS, tag); for (const k in at) n.setAttribute(k, at[k]); if (txt != null) n.textContent = txt; return n; };
+  const v = mk("svg", { viewBox: waves ? "0 0 190 110" : "0 0 110 110", class: "postmark " + (cls || ""), "aria-hidden": "true" });
+  const g = mk("g", { fill: "none", stroke: "currentColor", "stroke-width": 2.6 });
+  g.append(mk("circle", { cx: 55, cy: 55, r: 51 }), mk("circle", { cx: 55, cy: 55, r: 33 }));
+  if (waves) for (const y of [28, 46, 64, 82]) g.append(mk("path", { d: `M${y === 28 || y === 82 ? 100 : 108} ${y}q9-9 18 0t18 0 18 0 18 0`, "stroke-linecap": "round" }));
+  g.append(mk("path", { id: id + "a", d: "M17.5 55a37.5 37.5 0 0 1 75 0", stroke: "none" }), mk("path", { id: id + "b", d: "M9 55a46 46 0 0 0 92 0", stroke: "none" }));
+  v.append(g);
+  const ring = (ref, words) => { const t = mk("text", { class: "pm-ring", "text-anchor": "middle" }), p = mk("textPath", { href: "#" + ref, startOffset: "50%" }, words); t.append(p); return t; };
+  if (top) v.append(ring(id + "a", top));
+  if (bottom) v.append(ring(id + "b", bottom));
+  v.append(mk("text", { class: "pm-mid", x: 55, y: 57, "text-anchor": "middle", "dominant-baseline": "central" }, mid));
+  return v;
+}
 
 const UI = (() => {
   let toastTimer = null, bannerTimer = null, prev = {};
   const pref = { runner: store.get("runner", "penny"), goal: store.get("goal", "bike"), sound: store.get("sound", true), music: store.get("music", true) };
   Sfx.setSfx(pref.sound); Sfx.setMusic(false); // music starts on the first click
   let musicWanted = pref.music;
+  const TINT = { bike: "#bfe2ea", puppy: "#f9cfd7", console: "#cfe3b4" };
+  const WORLD_TINT = ["#bfe2d8", "#f8c79c", "#bfe8d4", "#a9cbdc"];
+
+  // the strip grows a row on phones when investments or debt show up, and everything below it moves down
+  const strip = document.querySelector(".hud");
+  if (window.ResizeObserver) new ResizeObserver(() => $("stage-wrap").style.setProperty("--hud", strip.offsetHeight + "px")).observe(strip);
+
+  document.querySelectorAll("[data-art]").forEach(n => n.appendChild(Art.svg(n.dataset.art)));
+  for (let i = 0; i < 10; i++) $("h-goal-stamps").appendChild(el("i")).appendChild(el("em"));
 
   function show(id) {
-    document.querySelectorAll(".screen").forEach(s => s.classList.toggle("on", s.id === id));
+    $("screen-title").classList.toggle("on", id === "screen-title");
+    document.body.dataset.screen = id === "screen-title" ? "title" : "game";
+    Render.resize();
   }
 
   /* ---------- title screen ---------- */
-  function drawMini(c, rn) {
-    const d = Math.min(window.devicePixelRatio || 1, 2);
-    c.width = 54 * d; c.height = 64 * d;
-    const g = c.getContext("2d"); g.scale(d, d);
-    const ink = "#2b1d5c";
-    g.lineWidth = 3; g.strokeStyle = ink;
-    g.fillStyle = rn.body; g.beginPath();
-    if (g.roundRect) g.roundRect(13, 34, 28, 26, 9); else g.rect(13, 34, 28, 26);
-    g.fill(); g.stroke();
-    g.fillStyle = rn.skin; g.beginPath(); g.arc(27, 22, 15, 0, 7); g.fill(); g.stroke();
-    g.fillStyle = rn.hair; g.beginPath(); g.arc(27, 19, 15, Math.PI * 1.02, Math.PI * 1.98); g.closePath(); g.fill();
-    g.fillStyle = "#fff"; g.beginPath(); g.ellipse(33, 23, 4.5, 5.5, 0, 0, 7); g.fill();
-    g.fillStyle = ink; g.beginPath(); g.arc(34, 24, 2.6, 0, 7); g.fill();
-    g.lineWidth = 2; g.beginPath(); g.arc(33, 29, 4, 0.3, 1.8); g.stroke();
-  }
   function buildPicker(boxId, items, key, render) {
     const box = $(boxId); box.replaceChildren();
+    const choose = b => {
+      pref[key] = b.dataset.id; store.set(key, b.dataset.id); Sfx.unlock(); Sfx.play("click");
+      box.querySelectorAll(".pick").forEach(p => { p.setAttribute("aria-checked", String(p === b)); p.tabIndex = p === b ? 0 : -1; });
+    };
     items.forEach(it => {
-      const b = el("button", "pick"); b.type = "button";
-      b.setAttribute("role", "radio");
-      b.setAttribute("aria-checked", String(pref[key] === it.id));
+      const b = el("button", "pick"); b.type = "button"; b.dataset.id = it.id;
+      const on = pref[key] === it.id;
+      b.setAttribute("role", "radio"); b.setAttribute("aria-checked", String(on)); b.tabIndex = on ? 0 : -1;
       render(b, it);
-      b.addEventListener("click", () => {
-        pref[key] = it.id; store.set(key, it.id); Sfx.unlock(); Sfx.play("click");
-        box.querySelectorAll(".pick").forEach(p => p.setAttribute("aria-checked", String(p === b)));
+      b.addEventListener("click", () => choose(b));
+      // a radio group is one Tab stop; the arrow keys move inside it
+      b.addEventListener("keydown", ev => {
+        const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[ev.key];
+        if (!step) return;
+        ev.preventDefault();
+        const all = [...box.children], next = all[(all.indexOf(b) + step + all.length) % all.length];
+        choose(next); next.focus();
       });
       box.appendChild(b);
     });
   }
+  const runnerNow = () => RUNNERS.find(r => r.id === pref.runner) || RUNNERS[0];
   function buildTitle() {
-    buildPicker("pick-runner", RUNNERS, "runner", (b, rn) => {
-      const c = el("canvas"); drawMini(c, rn); b.appendChild(c); b.appendChild(el("span", "nm", rn.name));
-    });
     buildPicker("pick-goal", GOALS, "goal", (b, g) => {
-      b.appendChild(el("span", "big", g.emoji)); b.appendChild(el("span", "nm", fmt(cents(g.price))));
-      b.appendChild(el("span", "sub", g.name));
+      const s = stamp("", g.art, TINT[g.id]);
+      s.firstChild.appendChild(el("span", "price", fmt(cents(g.price))));
+      b.appendChild(s); b.appendChild(el("span", "nm", g.name));
       b.title = g.blurb;
     });
+    buildPicker("pick-runner", RUNNERS, "runner", (b, rn) => {
+      const c = el("canvas"); Render.portrait(c, rn);
+      b.appendChild(stamp("", c, { penny: "#f9cfd7", nico: "#bfe2ea", buck: "#cfe3b4" }[rn.id])); b.appendChild(el("span", "nm", rn.name));
+    });
     const owned = store.get("badges", []).length;
-    $("badge-count").textContent = `${owned}/${BADGES.length}`;
+    $("badge-count").textContent = `${owned} of ${BADGES.length}`;
     const best = store.get("best", null);
-    $("best").textContent = best != null ? `🏆 Best net worth: ${fmt(best)}` : "";
+    $("best").textContent = best != null ? `Best net worth so far: ${fmt(best)}` : "";
     syncSoundBtn();
   }
   function syncSoundBtn() {
     const b = $("btn-sound");
-    b.textContent = pref.sound ? "🔊 Sound" : "🔇 Sound";
+    b.replaceChildren(Art.svg(pref.sound ? "sound" : "mute"), document.createTextNode(pref.sound ? "Sound on" : "Sound off"));
     b.setAttribute("aria-pressed", String(pref.sound));
   }
 
@@ -91,30 +129,40 @@ const UI = (() => {
     chip.classList.remove("pop", "drop"); void chip.offsetWidth;
     chip.classList.add(now > was ? "pop" : "drop");
   }
+  /* swap a picture only when it changes, so the HUD never rebuilds SVGs mid-run for nothing */
+  function setArt(node, name) { if (node.dataset.now !== name) { node.dataset.now = name; node.replaceChildren(Art.svg(name)); } }
   function hud() {
     $("h-wallet").textContent = fmt(S.wallet); bump("h-wallet", S.wallet);
     $("h-savings").textContent = fmt(S.savings); bump("h-savings", S.savings);
     $("h-rate").textContent = S.rate ? `+${Math.round(S.rate * 100)}%` : "";
     $("c-invest").hidden = !(S.invest > 0); $("h-invest").textContent = fmt(S.invest);
     $("c-debt").hidden = !(S.debt > 0); $("h-debt").textContent = fmt(S.debt);
-    $("h-goal-emoji").textContent = S.goal.emoji;
-    const gp = cents(S.goal.price), have = goalFund();
-    $("h-goal-fill").style.width = clamp(have / gp * 100, 0, 100) + "%";
-    $("h-goal-text").textContent = `${fmt(have)} / ${fmt(gp)}`;
-    $("h-hearts").textContent = "❤️".repeat(S.hearts) + "🤍".repeat(Math.max(0, 3 - S.hearts));
-    $("h-hearts").setAttribute("aria-label", `${S.hearts} hearts`);
+    setArt($("h-goal-pic"), S.goal.art);
+    const gp = cents(S.goal.price), have = goalFund(), tenths = clamp(have / gp * 10, 0, 10);
+    [...$("h-goal-stamps").children].forEach((n, i) => {
+      const part = clamp(tenths - i, 0, 1);
+      n.firstChild.style.transform = `scaleY(${part.toFixed(3)})`;
+      n.classList.toggle("full", part === 1);
+    });
+    $("h-goal-text").textContent = `${fmt(have)} of ${fmt(gp)}`;
+    const hh = $("h-hearts");
+    if (hh.dataset.n !== String(S.hearts)) {
+      hh.dataset.n = S.hearts;
+      hh.replaceChildren(...[0, 1, 2].map(i => Art.svg(i < S.hearts ? "heart" : "heartEmpty")));
+      hh.setAttribute("aria-label", S.hearts === 1 ? "1 heart" : `${S.hearts} hearts`);
+    }
     $("h-joy").textContent = String(Math.round(S.joy));
     $("c-streak").hidden = S.combo < 2;
     $("h-streak").textContent = String(S.combo);
     $("h-mult").textContent = streakTier() ? "×" + streakMult().toFixed(2) : "";
-    $("h-joy-ic").textContent = S.joy >= 70 ? "😄" : S.joy >= 40 ? "🙂" : "😕";
-    const w = WORLDS[S.world];
-    $("trip-label").textContent = `${w.emoji} ${w.name} · Payday ${Math.min(S.stretch + 1, STRETCHES)} of ${STRETCHES}`;
+    setArt($("h-joy-ic"), S.joy >= 70 ? "joyHigh" : S.joy >= 40 ? "joyMid" : "joyLow");
+    document.body.dataset.world = S.world;
+    $("trip-label").textContent = `${WORLDS[S.world].name}, payday ${Math.min(S.stretch + 1, STRETCHES)} of ${STRETCHES}`;
   }
   let lastPowers = "", lastTrip = null;
   function tick() {
     const p = S.stretchStart != null ? clamp((S.dist - S.stretchStart) / S.stretchLen, 0, 1) : 0;
-    $("trip-fill").style.width = (p * 100).toFixed(1) + "%";
+    $("trip-fill").style.transform = `scaleX(${p.toFixed(4)})`;
     if (lastTrip !== S.stretchStart && S.gates) {
       lastTrip = S.stretchStart;
       const at = wx => ((wx - S.stretchStart) / S.stretchLen * 100).toFixed(1) + "%";
@@ -123,22 +171,21 @@ const UI = (() => {
       if (S.rush) $("rush-mark").style.left = at(S.rush.start);
     }
     const parts = [];
-    if (S.shield > 0) parts.push(`🛡️ Shield x${S.shield}`);
-    if (S.x2 > 0) parts.push(`✖️2 Double coins ${Math.ceil(S.x2)}s`);
-    if (S.magnet > 0) parts.push(`🧲 Magnet ${Math.ceil(S.magnet)}s`);
+    if (S.shield > 0) parts.push(["shield", S.shield > 1 ? "2 shields" : "1 shield"]);
+    if (S.x2 > 0) parts.push(["x2", `Double coins ${Math.ceil(S.x2)}s`]);
+    if (S.magnet > 0) parts.push(["magnet", `Magnet ${Math.ceil(S.magnet)}s`]);
     const key = parts.join("|");
     if (key !== lastPowers) {
       lastPowers = key;
-      const box = $("powers"); box.replaceChildren();
-      parts.forEach(t => box.appendChild(el("div", "power", t)));
+      $("powers").replaceChildren(...parts.map(([art, t]) => { const d = el("div", "power"); d.append(Art.svg(art), t); return d; }));
     }
   }
 
   /* toasts sit under the quiz banner (or in its slot) so they never cover a lane */
-  function toast(msg, kind, ms = 1900) {
+  function toast(msg, kind, ms = 1900, art) {
     const t = $("toast"), bn = $("banner");
     t.style.top = bn.classList.contains("on") ? (bn.offsetTop + bn.offsetHeight + 8) + "px" : "";
-    t.textContent = msg;
+    t.replaceChildren(Art.svg(art || (kind === "bad" ? "cross" : "check")), el("span", null, msg));
     t.className = "toast show" + (kind ? " " + kind : "");
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => t.classList.remove("show"), ms);
@@ -149,16 +196,16 @@ const UI = (() => {
     Sfx.play("power");
     const c = $("c-streak"); c.classList.remove("pop"); void c.offsetWidth; c.classList.add("pop");
     const mult = "×" + streakMult().toFixed(2);
-    if (!S.streakTold) { S.streakTold = true; toast(`🔥 Streak! Coins grow 10% for every ${STREAK_STEP} in a row. That's compounding!`, "good", 3200); }
-    else if (tier === 4 || tier === STREAK_TIERS) toast(`🔥 ${S.combo} in a row! Every coin is worth ${mult}`, "good");
+    if (!S.streakTold) { S.streakTold = true; toast(`Streak! Coins grow 10% for every ${STREAK_STEP} in a row. That’s compounding!`, "good", 3200, "flame"); }
+    else if (tier === 4 || tier === STREAK_TIERS) toast(`${S.combo} in a row! Every coin is worth ${mult}`, "good", 1900, "flame");
   }
 
   function rush(R) {
     const c = $("countdown");
-    // the GO! animation already ran on this element, so reset the class before replaying it
-    c.textContent = "FINAL RUSH!"; c.className = "countdown"; void c.offsetWidth; c.className = "countdown go rush";
-    setTimeout(() => { if (c.textContent === "FINAL RUSH!") c.textContent = ""; }, 900);
-    toast(`⚡ ${R.name}: ${R.tip}`, "good", 3000);
+    // the Go! animation already ran on this element, so reset the class before replaying it
+    c.replaceChildren(el("span", null, "Final rush!")); c.className = "countdown"; void c.offsetWidth; c.className = "countdown go rush";
+    setTimeout(() => { if (c.textContent === "Final rush!") c.replaceChildren(); }, 1100);
+    toast(`${R.name}: ${R.tip}`, "good", 3000, "bolt");
   }
 
   function banner(g, ok, msg) {
@@ -168,38 +215,38 @@ const UI = (() => {
     b.replaceChildren();
     if (ok === undefined) {
       b.className = "banner on";
-      b.appendChild(el("span", "bq-tag", "❓ QUIZ GATE AHEAD"));
       b.appendChild(el("div", "bq", g.q));
       const opts = el("div", "bq-opts");
-      ["⬆ Top", "➡ Middle", "⬇ Bottom"].forEach((lane, i) => {
+      ["Top lane", "Middle lane", "Bottom lane"].forEach((lane, i) => {
         const o = el("span", "bq-opt"); o.appendChild(el("small", null, lane)); o.appendChild(el("b", null, g.answers[i])); opts.appendChild(o);
       });
       b.appendChild(opts);
-      b.appendChild(el("div", "bq-hint", "Run through the right answer for +$2!"));
+      b.appendChild(el("div", "bq-hint", "Run through the right answer for $2"));
     } else {
-      b.className = "banner on " + (ok ? "good" : "bad");
-      b.appendChild(el("div", "bq-why", msg));
-      bannerTimer = setTimeout(() => { b.className = "banner"; }, 3600);
+      b.className = "banner on answer " + (ok ? "good" : "bad");
+      b.append(Art.svg(ok ? "check" : "cross"), el("div", "bq-why", msg));
+      bannerTimer = setTimeout(() => { b.classList.remove("on"); }, 3600);
     }
   }
 
   function countdown(txt, go) {
     const c = $("countdown");
     if (c.textContent === txt && !go) return;
-    c.textContent = txt;
+    c.replaceChildren(...(txt ? [el("span", null, txt)] : []));
     c.className = "countdown" + (go ? " go" : "");
-    if (go) { void c.offsetWidth; setTimeout(() => { if (c.textContent === "GO!") c.textContent = ""; }, 650); }
+    if (go) { void c.offsetWidth; setTimeout(() => { if (c.textContent === "GO!") c.replaceChildren(); }, 650); }
   }
 
   /* ---------- overlay panels ---------- */
   let keyChoices = null;
-  function openPanel(build, wide) {
+  function openPanel(build, cls) {
     const p = $("panel");
+    const fresh = !$("overlay").classList.contains("on");
     p.replaceChildren();
-    p.className = "panel" + (wide ? " wide" : "");
-    p.style.animation = "none"; void p.offsetWidth; p.style.animation = "";
+    p.className = "panel" + (cls ? " " + cls : "") + (fresh ? " enter" : "");
     keyChoices = null;
     build(p);
+    for (const id of ["screen-game", "screen-title"]) $(id).inert = true;
     $("overlay").classList.add("on");
     $("overlay").scrollTop = 0;
     const f = p.querySelector("[data-focus]") || p.querySelector("button:not(:disabled)");
@@ -207,32 +254,39 @@ const UI = (() => {
   }
   function closePanel() {
     $("overlay").classList.remove("on"); keyChoices = null;
+    for (const id of ["screen-game", "screen-title"]) $(id).inert = false;
     // a still-focused hidden button would eat the Space key meant for jumping
     if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
   }
-  const tag = (t) => el("span", "p-tag", t);
-  const title = (t) => { const h = el("h2", null, t); h.id = "panel-title"; return h; };
+  const title = (t, cls) => { const h = el("h2", cls, t); h.id = "panel-title"; return h; };
+  const actions = (...list) => { const a = el("div", "p-actions"); a.append(...list); return a; };
+  const worldStamp = (i, cls) => { const c = el("canvas"); Render.view(c, i, 300, 210); return stamp("world " + (cls || ""), c); };
 
   function showPlan() {
     const w = WORLDS[S.world];
     Sfx.setRoot(S.world);
+    document.body.dataset.world = S.world;
     openPanel(p => {
-      p.classList.add("center");
-      p.appendChild(tag(`WORLD ${S.world + 1} OF ${WORLDS.length}`));
-      p.appendChild(el("span", "p-emoji", w.emoji));
-      p.appendChild(title(w.name));
-      p.appendChild(el("p", "p-body", w.intro));
-      p.appendChild(el("div", "p-rule", `Money rule: ${w.rule}`));
-      p.appendChild(el("p", "p-body", "Pick your saving plan. This much of everything you earn moves into savings at each payday, before you can spend it."));
+      const head = el("div", "p-head");
+      const words = el("div");
+      words.appendChild(title(w.name));
+      words.appendChild(el("p", "p-body", w.intro));
+      words.appendChild(el("p", "p-rule", w.rule));
+      const pic = el("div", "pic"); pic.append(worldStamp(S.world), postmark("on-stamp", "WORLD", `${S.world + 1}/${WORLDS.length}`, "FINANCE RUN", true));
+      head.append(pic, words); p.appendChild(head);
+      p.appendChild(el("h3", "sec-hd", "How much of your pay goes straight to savings?"));
       const box = el("div", "plan-opts");
       const opts = [
         [0.1, "Chill", "10%", "More to spend, slower goal"],
         [0.25, "Balanced", "25%", "A good mix"],
-        [0.5, "Super Saver", "50%", "Goal fast, less fun money"]
+        [0.5, "Super saver", "50%", "Goal fast, less fun money"]
       ];
       keyChoices = opts.map(([rate, nm, pct, sub], i) => {
-        const b = el("button", "plan-opt" + (i === 1 ? " rec" : "")); b.type = "button";
-        b.appendChild(el("span", "pct", pct)); b.appendChild(el("span", "nm", `${i + 1} · ${nm}`)); b.appendChild(el("span", "sub", sub));
+        const b = el("button", "plan-opt"); b.type = "button";
+        // ten coins of pay: the pink ones go to the pig
+        const row = el("span", "ten"); row.setAttribute("aria-hidden", "true");
+        for (let k = 0; k < 10; k++) { const d = el("i"); d.style.setProperty("--f", clamp(rate * 10 - k, 0, 1) * 100 + "%"); row.appendChild(d); }
+        b.append(el("span", "pct", pct), el("span", "nm", nm), row, el("span", "sub", sub), el("span", "key", String(i + 1)));
         if (Math.abs(rate - S.saveRate) < 0.01) b.dataset.focus = "1";
         const go = () => { Sfx.play("pick"); closePanel(); beginWorld(rate); };
         b.addEventListener("click", go);
@@ -240,58 +294,69 @@ const UI = (() => {
         return go;
       });
       p.appendChild(box);
-    });
+      p.appendChild(el("p", "p-note", "It moves at every payday, before you can spend it."));
+    }, "plan");
   }
 
   function showPayday(sum, card) {
     openPanel(p => {
-      p.appendChild(tag(`💰 PAYDAY ${S.stretch + 1} OF ${STRETCHES}`));
+      const left = el("section", "page-l"), right = el("section", "page-r");
+      const hd = el("div", "ledger-hd"), words = el("div");
+      words.append(el("h3", "sec-hd", `Payday ${S.stretch + 1} of ${STRETCHES}`), el("p", "p-note", WORLDS[S.world].name));
+      hd.append(words, postmark("", "PAYDAY", String(S.stretch + 1), `WORLD ${S.world + 1}`, true));
+      left.appendChild(hd);
       // the payday math counts in one line at a time, each with its own sound
       const led = el("div", "tally"), lines = [];
       const line = (ic, label, amt, cls, sfx) => {
-        const d = el("div", "tline " + cls);
-        d.appendChild(el("span", "ti", ic)); d.appendChild(el("span", "tl", label)); d.appendChild(el("b", null, amt));
+        const d = el("div", "tline " + cls), a = el("span", "ti"); a.appendChild(Art.svg(ic));
+        d.append(a, el("span", "tl", label), el("b", null, amt));
         d.style.animationDelay = (lines.length * 0.22) + "s";
         lines.push(sfx); led.appendChild(d);
       };
-      line("🪙", "Coins you grabbed", "+" + fmt(sum.coins), "up", "coin");
-      line("💼", S.incomeBonus ? "Allowance + your jobs" : "Allowance", "+" + fmt(sum.income), "up", "coin");
-      if (sum.interest) line("✨", "Interest: the bank paid you for saving!", "+" + fmt(sum.interest), "up star", "star");
-      if (sum.saved) line("🐷", `Moved to savings (your ${Math.round(S.saveRate * 100)}% plan)`, fmt(sum.saved), "save", "cash");
-      if (sum.invest) line("📈", sum.rebound ? "Investments bounced back!" : `Investments went ${sum.invest > 0 ? "up" : "down"}`,
+      line("coin", "Coins you grabbed", "+" + fmt(sum.coins), "up", "coin");
+      line("briefcase", S.incomeBonus ? "Allowance and your jobs" : "Allowance", "+" + fmt(sum.income), "up", "coin");
+      if (sum.interest) line("bank", "Interest: the bank paid you for saving", "+" + fmt(sum.interest), "up star", "star");
+      if (sum.saved) line("pig", `Moved to savings (your ${Math.round(S.saveRate * 100)}% plan)`, fmt(sum.saved), "save", "cash");
+      if (sum.invest) line("sprout", sum.rebound ? "Investments bounced back" : `Investments went ${sum.invest > 0 ? "up" : "down"}`,
         (sum.invest > 0 ? "+" : "") + fmt(sum.invest), sum.invest > 0 ? "up" : "down", sum.invest > 0 ? "coin" : "wrong");
-      if (sum.debt) line("🧾", "Debt grew (10% interest)", "+" + fmt(sum.debt), "down", "wrong");
-      if (sum.joy) line("🙂", "Fun fades a little", `${sum.joy} joy`, "down", "tick");
-      p.appendChild(led);
+      if (sum.debt) line("bill", "Debt grew (10% interest)", "+" + fmt(sum.debt), "down", "wrong");
+      if (sum.joy) line("joyMid", "Fun fades a little", `${sum.joy} joy`, "down", "tick");
+      left.appendChild(led);
+      const bal = el("dl", "balance");
+      const pair = (k, v) => { const d = el("div"); d.append(el("dt", null, k), el("dd", null, v)); bal.appendChild(d); };
+      pair("In your wallet", fmt(S.wallet)); pair("In savings", fmt(S.savings));
+      left.appendChild(bal);
       lines.forEach((name, i) => setTimeout(() => { if (S.mode === "payday") Sfx.play(name, i * 4); }, 350 + i * 220));
-      p.appendChild(el("span", "p-emoji", card.emoji));
-      p.appendChild(title(card.t));
-      p.appendChild(el("p", "p-body", card.b));
+
+      const story = el("div", "story"), say = el("div");
+      say.append(title(card.t), el("p", "p-body", card.b));
+      story.append(stamp("pic-stamp", card.art, WORLD_TINT[S.world]), say);
+      right.appendChild(story);
       const box = el("div", "choices");
       const buttons = [];
       keyChoices = card.c.map((c, i) => {
         const b = el("button", "choice"); b.type = "button";
-        b.appendChild(el("span", "key", String(i + 1)));
-        b.appendChild(el("span", "ctext", c.l));
+        b.append(el("span", "key", String(i + 1)), el("span", "ctext", c.l));
         const cost = costOf(c.e), ok = canAfford(c.e);
         if (!ok) {
           const need = S.savings < cost.savings ? `Need ${fmt(cost.savings)} saved` : `Need ${fmt(cost.wallet)}`;
-          b.appendChild(el("span", "cost", need));
+          const tagEl = el("span", "cost"); tagEl.append(Art.svg("lock"), need); b.appendChild(tagEl);
           b.classList.add("locked"); b.setAttribute("aria-disabled", "true");
         } else if (cost.wallet) b.appendChild(el("span", "cost", `${fmt(cost.wallet)} from wallet`));
         const go = () => {
           if (b.disabled) return;
           if (!canAfford(c.e)) { Sfx.play("wrong"); toast("Not enough money for that one. Pick another!", "bad"); return; }
-          choose(card, c, b, buttons, p);
+          choose(card, c, b, buttons, right);
         };
         b.addEventListener("click", go);
         buttons.push(b); box.appendChild(b);
         return go;
       });
-      p.appendChild(box);
+      right.appendChild(box);
+      p.append(left, right);
       const firstOk = buttons.find(b => !b.classList.contains("locked"));
       if (firstOk) firstOk.dataset.focus = "1";
-    });
+    }, "book");
   }
 
   function choose(card, c, b, buttons, p) {
@@ -300,9 +365,12 @@ const UI = (() => {
     if (c.tag && !S.tags.includes(c.tag)) S.tags.push(c.tag);
     keyChoices = null;
     Sfx.play("pick");
+    // the picked coupon tears off the strip; the others leave so the lesson has the page
     buttons.forEach(x => { x.disabled = true; x.classList.toggle("picked", x === b); x.classList.toggle("faded", x !== b); });
     const box = el("div", "lesson");
-    box.appendChild(el("div", "ltag", `💡 ${c.tag || "Money lesson"}`));
+    box.setAttribute("role", "status");
+    const tagRow = el("h3", "ltag"); tagRow.append(Art.svg("bulb"), c.tag || "Money lesson");
+    box.appendChild(tagRow);
     box.appendChild(rich("p", null, noDebt && c.x0 ? c.x0 : c.x));
     if (deltas.length) {
       const d = el("div", "deltas");
@@ -313,213 +381,205 @@ const UI = (() => {
       }
       box.appendChild(d);
     }
-    const acts = el("div", "p-actions");
-    const cont = btn("btn btn-primary", S.hearts <= 0 ? "See results" : "Keep running ▶", () => { Sfx.play("click"); closePanel(); afterLesson(); });
-    acts.appendChild(cont); box.appendChild(acts);
+    const cont = btn("btn btn-primary", S.hearts <= 0 ? "See results" : "Keep running", () => { Sfx.play("click"); closePanel(); afterLesson(); });
+    box.appendChild(actions(cont));
     p.appendChild(box);
     cont.focus({ preventScroll: true });
     box.scrollIntoView({ block: "nearest", behavior: reducedMotion ? "auto" : "smooth" });
   }
 
+  const checkRow = (ul, art, text) => { const li = el("li"); li.append(Art.svg(art, null, art === "open" ? "Not yet" : "Done"), text); ul.appendChild(li); };
   function showClear(r) {
     const w = WORLDS[S.world];
     openPanel(p => {
-      p.classList.add("center");
-      p.appendChild(tag(`WORLD ${S.world + 1} CLEAR!`));
-      p.appendChild(title(`${w.emoji} ${w.name} done!`));
-      const st = el("div", "stars");
+      const head = el("div", "p-head"), words = el("div");
+      const pic = el("div", "pic"); pic.append(worldStamp(S.world), postmark("on-stamp slam", "CLEARED", `${S.world + 1}/${WORLDS.length}`, "FINANCE RUN", true));
+      words.appendChild(title(`${w.name} is done`));
+      const n = r.stars.filter(Boolean).length, st = el("div", "stars");
+      st.setAttribute("role", "img"); st.setAttribute("aria-label", `${n} of 3 stars`);
       r.stars.forEach((on, i) => {
-        st.appendChild(el("span", on ? "" : "off", "⭐"));
+        st.appendChild(Art.svg(on ? "star" : "starEmpty"));
         setTimeout(() => { if (S.mode === "clear") Sfx.play(on ? "star" : "tick"); }, 250 + i * 200);
       });
-      p.appendChild(st);
+      words.appendChild(st);
       const ul = el("ul", "checks");
-      ul.appendChild(el("li", null, "✅ Finished all 5 paydays"));
-      ul.appendChild(el("li", null, `${r.stars[1] ? "✅" : "⬜"} Quiz gates: ${S.worldQuizRight} of ${gatesPerWorld()} right (need ${Math.ceil(gatesPerWorld() * 0.8)})`));
-      ul.appendChild(el("li", null, `${r.stars[2] ? "✅" : "⬜"} Goal money grew ${fmt(r.grew)} this world (need $20)`));
-      if (r.healed) ul.appendChild(el("li", null, "❤️ Rested up: +1 heart"));
-      p.appendChild(ul);
-      p.appendChild(el("div", "p-rule", `You learned: ${w.rule}`));
-      const acts = el("div", "p-actions");
-      if (r.last) acts.appendChild(btn("btn btn-primary", "See my report card 🏆", () => { closePanel(); endRun("done"); }));
-      else acts.appendChild(btn("btn btn-primary", "Visit the shop 🛍️", () => { Sfx.play("click"); showShop(); }));
-      p.appendChild(acts);
-    });
+      checkRow(ul, "check", "Finished all 5 paydays");
+      checkRow(ul, r.stars[1] ? "check" : "open", `Quiz gates: ${S.worldQuizRight} of ${gatesPerWorld()} right (need ${Math.ceil(gatesPerWorld() * 0.8)})`);
+      checkRow(ul, r.stars[2] ? "check" : "open", `Goal money grew ${fmt(r.grew)} in this world (need $20)`);
+      if (r.healed) checkRow(ul, "heart", "Rested up: +1 heart");
+      words.appendChild(ul);
+      head.append(pic, words); p.appendChild(head);
+      p.appendChild(el("p", "p-rule", w.rule));
+      p.appendChild(actions(r.last ? btn("btn btn-primary", "See my report card", () => { closePanel(); endRun("done"); })
+        : btn("btn btn-primary", "Visit the shop", () => { Sfx.play("click"); showShop(); })));
+    }, "plan");
     confetti(60);
   }
 
   function showShop() {
     openPanel(p => {
-      p.appendChild(tag("🛍️ THE SHOP"));
-      p.appendChild(title("Spend, save, or give?"));
-      p.appendChild(el("p", "p-body", "Everything here costs money from your wallet. Some things are needs, some are wants. Every dollar you skip stays saved instead."));
-      p.appendChild(el("p", "wallet-line", `💵 Wallet: ${fmt(S.wallet)}   ·   🐷 Savings: ${fmt(S.savings)}`));
+      const hd = el("div", "shop-hd"), words = el("div");
+      words.append(title("Spend, save, or give?"), el("p", "p-body", "Everything here costs money from your wallet. Some things are needs, some are wants. Every dollar you skip stays yours."));
+      const bal = el("dl", "balance");
+      const pair = (k, v) => { const d = el("div"); d.append(el("dt", null, k), el("dd", null, v)); bal.appendChild(d); };
+      pair("Wallet", fmt(S.wallet)); pair("Savings", fmt(S.savings));
+      hd.append(words, bal); p.appendChild(hd);
       const grid = el("div", "shop");
       for (const it of SHOP) {
         const b = el("button", "item"); b.type = "button";
-        const full = it.hat && S.hat === it.hat ? "Wearing it ✓" : it.id === "heart" && S.hearts >= 3 ? "Hearts full ✓"
-          : it.id === "shield" && S.shield >= 2 ? "Shields full ✓" : "";
-        const owned = !!full;
-        b.appendChild(el("span", "ie", it.emoji));
-        b.appendChild(el("span", "ik", it.kind));
-        b.appendChild(el("span", "in", it.name));
-        b.appendChild(el("span", "inote", it.note));
+        const full = it.hat && S.hat === it.hat ? "Wearing it" : it.id === "heart" && S.hearts >= 3 ? "Hearts full"
+          : it.id === "shield" && S.shield >= 2 ? "Shields full" : "";
         const short = cents(it.price) - S.wallet;
-        b.appendChild(el("span", "iprice", full || fmt(cents(it.price)) + (short > 0 ? ` · need ${fmt(short)} more` : "")));
         const later = S.rate > 0 ? Math.round(cents(it.price) * Math.pow(1 + S.rate, paydaysLeft())) : 0;
-        b.appendChild(el("span", "iopp", later ? `Opportunity cost: saved instead, this grows to about ${fmt(later)} by the end.` : `Opportunity cost: ${fmt(cents(it.price))} less for spending later.`));
-        if (owned) b.classList.add("bought");
-        b.disabled = owned || S.wallet < cents(it.price);
+        const pic = el("span", "ie"); pic.appendChild(Art.svg(it.art));
+        b.append(pic, el("span", "iprice", full || fmt(cents(it.price))), el("span", "in", it.name), el("span", "inote", `${it.kind}. ${it.note}`),
+          el("span", "iopp", !full && short > 0 ? `You need ${fmt(short)} more.` : later ? `Saved instead, it grows to about ${fmt(later)} by the end.` : `That’s ${fmt(cents(it.price))} less for later.`));
+        if (full) b.classList.add("bought");
+        b.disabled = !!full || S.wallet < cents(it.price);
         b.addEventListener("click", () => {
-          if (buy(it)) { Sfx.play("cash"); toast(`${it.emoji} Bought: ${it.name}`, "good"); showShop(); }
+          if (buy(it)) { Sfx.play("cash"); toast(`Bought: ${it.name}`, "good", 1900, it.art); showShop(); }
         });
         grid.appendChild(b);
       }
       p.appendChild(grid);
-      const acts = el("div", "p-actions");
-      const done = btn("btn btn-primary", "Done! Next world ▶", () => { Sfx.play("click"); nextWorld(); });
+      p.appendChild(el("p", "p-note", "What you give up when you buy something is called its opportunity cost."));
+      const done = btn("btn btn-primary", "Go to the next world", () => { Sfx.play("click"); nextWorld(); });
       done.dataset.focus = "1";
-      acts.appendChild(done);
-      p.appendChild(acts);
-    }, true);
+      p.appendChild(actions(done));
+    }, "wide");
   }
 
   function showPause(on) {
     if (!on) { closePanel(); return; }
     openPanel(p => {
-      p.classList.add("center");
-      p.appendChild(tag("PAUSED"));
-      p.appendChild(title("Take a breather"));
-      p.appendChild(el("p", "p-body", `💡 ${pickOne(TIPS)}`));
-      const acts = el("div", "p-actions");
-      const resume = btn("btn btn-primary", "Resume ▶", () => togglePause());
+      p.appendChild(title("Paused"));
+      const tip = el("p", "p-body tip"); tip.append(Art.svg("bulb"), el("span", null, pickOne(TIPS)));
+      p.appendChild(tip);
+      const resume = btn("btn btn-primary", "Keep running", () => togglePause());
       resume.dataset.focus = "1";
-      acts.appendChild(resume);
-      const snd = btn("btn btn-small", pref.sound ? "🔊 Sound on" : "🔇 Sound off", () => { setSound(!pref.sound); snd.textContent = pref.sound ? "🔊 Sound on" : "🔇 Sound off"; });
-      const mus = btn("btn btn-small", musicWanted ? "🎵 Music on" : "🎵 Music off", () => { setMusic(!musicWanted); mus.textContent = musicWanted ? "🎵 Music on" : "🎵 Music off"; });
-      acts.appendChild(snd); acts.appendChild(mus);
-      acts.appendChild(btn("btn btn-small", "🏠 Quit to menu", () => { quitToMenu(); }));
-      p.appendChild(acts);
-    });
+      const label = (b, art, t) => b.replaceChildren(Art.svg(art), document.createTextNode(t));
+      const snd = btn("btn btn-small", "", () => { setSound(!pref.sound); sync(); });
+      const mus = btn("btn btn-small", "", () => { setMusic(!musicWanted); sync(); });
+      const sync = () => { label(snd, pref.sound ? "sound" : "mute", pref.sound ? "Sound on" : "Sound off"); label(mus, "music", musicWanted ? "Music on" : "Music off"); };
+      sync();
+      p.appendChild(actions(resume));
+      const more = el("div", "p-more"); more.append(snd, mus, btn("btn btn-small", "Quit to menu", () => { quitToMenu(); }, "home"));
+      p.appendChild(more);
+    }, "small");
   }
 
   /* ---------- report card ---------- */
+  function badgeGrid(have, fresh) {
+    const bg = el("ul", "badges");
+    for (const b of BADGES) {
+      const got = have.has(b.id), isNew = !!fresh && fresh.includes(b.id);
+      const d = el("li", "badge" + (got ? "" : " lockedb") + (isNew ? " new" : ""));
+      d.appendChild(got ? stamp("", b.art) : el("span", "slot"));
+      d.appendChild(el("span", "bn", b.name));
+      d.appendChild(rich("span", "bh", isNew ? "*New!* " + b.how : b.how));
+      bg.appendChild(d);
+    }
+    return bg;
+  }
   function showEnd(r) {
     const gp = cents(S.goal.price), have = goalFund(), reached = have >= gp;
-    const medalColor = { "A+": "#ffb703", A: "#ffd84d", B: "#4cc9ff", C: "#ff9f1c", D: "#ff8fd8" }[r.grade.g];
     openPanel(p => {
-      p.appendChild(tag(r.finished ? "🏁 RUN COMPLETE" : "💔 OUT OF HEARTS"));
-      p.appendChild(title(r.finished ? "Your money report card" : "Scams got your last heart!"));
       const top = el("div", "report-top");
-      const m = el("div", "medal", r.grade.g); m.style.background = medalColor;
-      top.appendChild(m);
-      const gr = el("p", "goal-result");
-      gr.textContent = reached
-        ? `🎉 You saved enough for your ${S.goal.emoji} ${S.goal.name}! (${fmt(have)} of ${fmt(gp)})`
-        : `${S.goal.emoji} ${S.goal.name}: ${fmt(have)} of ${fmt(gp)} saved. Only ${fmt(gp - have)} to go!`;
-      top.appendChild(gr);
+      // the goal picture prints in from the bottom up, as far as the money got
+      const pic = el("div", "pic goal-pic-big"), gs = stamp("", S.goal.art, TINT[S.goal.id]);
+      gs.firstChild.appendChild(el("span", "price", fmt(gp)));
+      const veil = el("span", "veil"); veil.style.transform = `scaleY(${(1 - clamp(have / gp, 0, 1)).toFixed(3)})`; gs.firstChild.appendChild(veil);
+      const m = postmark("medal slam", "MONEY REPORT", r.grade.g, "FINANCE RUN", false); m.removeAttribute("aria-hidden"); m.setAttribute("role", "img"); m.setAttribute("aria-label", "Grade " + r.grade.g);
+      pic.append(gs, m);
+      const words = el("div");
+      words.appendChild(title(r.finished ? "Your money report card" : "Scams got your last heart"));
+      words.appendChild(el("p", "goal-result", reached
+        ? `You saved enough for your ${S.goal.name.toLowerCase()}! ${fmt(have)} of ${fmt(gp)}.`
+        : `You saved ${fmt(have)} of ${fmt(gp)} for your ${S.goal.name.toLowerCase()}. Only ${fmt(gp - have)} to go.`));
+      if (!r.finished) words.appendChild(el("p", "p-body", "Scam pop-ups cost a heart. Switch lanes to dodge them, and grab an emergency fund for protection."));
+      const nw = el("p", "networth"); nw.append(el("b", null, fmt(r.nw)), el("span", null, "net worth: what you own minus what you owe"));
+      if (r.isBest) nw.appendChild(el("em", null, "New best"));
+      words.appendChild(nw);
+      top.append(pic, words);
       p.appendChild(top);
-      if (!r.finished) p.appendChild(el("p", "p-body center", "Scam pop-ups cost a heart. Switch lanes to dodge them, and grab 🛡️ emergency funds for protection."));
 
       const led = el("div", "ledger");
-      const row = (k, v, cls) => { const d = el("div", "lrow" + (cls ? " " + cls : "")); d.appendChild(el("span", null, k)); d.appendChild(el("span", null, v)); led.appendChild(d); };
-      row("💵 Wallet", fmt(S.wallet));
-      row("🐷 Savings", fmt(S.savings));
-      if (S.invest) row("📈 Investments", fmt(S.invest));
-      if (S.debt) row("🧾 Debt (you owe)", "-" + fmt(S.debt));
-      row("✨ Interest you earned", fmt(S.interestEarned));
-      row("💝 Given to others", fmt(S.gave));
-      row("❓ Quiz gates right", `${S.quizRight} of ${S.quizTotal}`);
-      row("🕵️ Scams dodged", String(S.scamsDodged));
-      row("🔥 Best coin streak", String(S.bestCombo));
-      if (S.rushesRun) row("⚡ Perfect final rushes", `${S.perfectRushes} of ${S.rushesRun}`);
-      row("Net worth (what you own minus what you owe)", fmt(r.nw) + (r.isBest ? "  🏆 NEW BEST" : ""), "total");
+      const row = (ic, k, v) => { const d = el("div", "lrow"), a = el("span", "ti"); a.appendChild(Art.svg(ic)); d.append(a, el("span", "tl", k), el("b", null, v)); led.appendChild(d); };
+      row("wallet", "Wallet", fmt(S.wallet));
+      row("pig", "Savings", fmt(S.savings));
+      if (S.invest) row("sprout", "Investments", fmt(S.invest));
+      if (S.debt) row("bill", "Debt (you owe)", "-" + fmt(S.debt));
+      row("bank", "Interest you earned", fmt(S.interestEarned));
+      row("gift", "Given to others", fmt(S.gave));
+      row("question", "Quiz gates right", `${S.quizRight} of ${S.quizTotal}`);
+      row("trap", "Scams dodged", String(S.scamsDodged));
+      row("flame", "Best coin streak", String(S.bestCombo));
+      if (S.rushesRun) row("bolt", "Perfect final rushes", `${S.perfectRushes} of ${S.rushesRun}`);
       p.appendChild(led);
-      if (S.wallet >= cents(20)) p.appendChild(rich("p", "p-body", `💡 You ended with *${fmt(S.wallet)} in your wallet* and no job for it. Next time, give every dollar a job: save it, invest it, give it, or plan something fun.`));
+      if (S.wallet >= cents(20)) { const t = el("p", "p-body tip"); t.append(Art.svg("bulb"), rich("span", null, `You ended with *${fmt(S.wallet)} in your wallet* and no job for it. Next time, give every dollar a job: save it, invest it, give it, or plan something fun.`)); p.appendChild(t); }
 
-      p.appendChild(el("h3", "sec-hd", `🏅 Badges this run (${r.badges.length} of ${BADGES.length})`));
-      const bg = el("div", "badges");
-      for (const b of BADGES) {
-        const got = r.badges.includes(b.id), isNew = r.fresh.includes(b.id);
-        const d = el("div", "badge" + (got ? (isNew ? " new" : "") : " lockedb"));
-        d.title = b.how;
-        d.appendChild(el("span", "be", b.emoji));
-        d.appendChild(document.createTextNode(isNew ? `NEW! ${b.name}` : b.name));
-        bg.appendChild(d);
-      }
-      p.appendChild(bg);
-
-      p.appendChild(el("h3", "sec-hd", "🧠 Money rules you practiced"));
-      const ul = el("ul", "rules");
-      WORLDS.slice(0, S.world + 1).forEach(w => ul.appendChild(el("li", null, `${w.emoji} ${w.rule}`)));
-      if (S.tags.length) ul.appendChild(el("li", null, "Topics: " + S.tags.join(", ")));
-      p.appendChild(ul);
-
-      const acts = el("div", "p-actions");
-      const again = btn("btn btn-primary", "Play again ▶", () => { Sfx.play("click"); startGame(); });
+      const again = btn("btn btn-primary", "Play again", () => { Sfx.play("click"); startGame(); });
       again.dataset.focus = "1";
-      acts.appendChild(again);
-      acts.appendChild(btn("btn btn-small", "🏠 Menu", () => quitToMenu()));
-      p.appendChild(acts);
-    }, true);
+      p.appendChild(actions(again, btn("btn btn-small", "Back to menu", () => quitToMenu(), "home")));
+
+      p.appendChild(el("h3", "sec-hd", `Badges this run: ${r.badges.length} of ${BADGES.length}`));
+      p.appendChild(badgeGrid(new Set(r.badges), r.fresh));
+
+      p.appendChild(el("h3", "sec-hd", "Money rules you practiced"));
+      const ul = el("ul", "rules");
+      WORLDS.slice(0, S.world + 1).forEach(w => ul.appendChild(el("li", null, w.rule)));
+      p.appendChild(ul);
+      if (S.tags.length) p.appendChild(el("p", "p-note", "Topics: " + S.tags.join(", ")));
+    }, "wide");
     if (r.finished && reached) confetti(120);
   }
 
   /* ---------- title modals ---------- */
   function showHowTo(then) {
     openPanel(p => {
-      p.appendChild(tag("HOW TO PLAY"));
-      p.appendChild(title("Run, grab, dodge, decide!"));
+      p.appendChild(title("How to play"));
       const grid = el("div", "howto-grid");
-      const how = (e, t) => { const d = el("div", "how"); d.appendChild(el("span", "he", e)); d.appendChild(rich("span", null, t)); grid.appendChild(d); };
-      how("🪙", "*Coins (25¢) and $1 bills* go in your wallet. Every 5 in a row, coins grow 10%. Miss one or hit a trap and the streak resets.");
-      how("🛒", "*BUY NOW carts* are impulse buys. Jump over them or they take money from your wallet.");
-      how("👾", "*Scam pop-ups* cost money AND a heart. You can't jump them, so switch lanes!");
-      how("❓", "*Quiz gates*: read the question, then run through the lane with the right answer.");
-      how("🛡️", "*Emergency fund* blocks one trap. *x2* doubles coins. *Magnet* pulls coins in.");
-      how("💰", "*Payday* comes 5 times per world: your allowance, interest, and a big money choice.");
-      how("⚡", "*Final rush* ends every world: gold coins in one lane, traps in the others. No hits = +$5!");
+      const how = (a, t) => { const d = el("div", "how"); d.append(Art.svg(a), rich("span", null, t)); grid.appendChild(d); };
+      how("coin", "*Coins (25¢) and $1 bills* go in your wallet. Every 5 in a row, coins grow 10%. Miss one or hit a trap and the streak resets.");
+      how("cart", "*BUY NOW carts* are impulse buys. Jump over them or they take money from your wallet.");
+      how("trap", "*Scam pop-ups* cost money and a heart. You can’t jump them, so switch lanes.");
+      how("question", "*Quiz gates* ask a question. Run through the lane with the right answer.");
+      how("shield", "*Emergency fund* blocks one trap. *Double* doubles coins. *Magnet* pulls coins in.");
+      how("briefcase", "*Payday* comes 5 times per world: your allowance, interest, and a big money choice.");
+      how("bolt", "*Final rush* ends every world: gold coins in one lane, traps in the others. No hits pays $5.");
       p.appendChild(grid);
-      p.appendChild(rich("p", "keys", "Keys: *▲ ▼* or *W S* switch lanes · *Space* jumps · *P* pauses · *1 2 3* pick choices · *M* mutes. On a phone or tablet: swipe up or down, tap to jump."));
-      const acts = el("div", "p-actions");
-      const go = btn("btn btn-primary", then ? "Got it, let's go! ▶" : "Got it!", () => { store.set("seenHow", true); closePanel(); if (then) then(); });
+      const keys = el("ul", "keys");
+      const key = (names, what) => { const li = el("li"); names.forEach(n => li.appendChild(el("kbd", null, n))); li.appendChild(document.createTextNode(what)); keys.appendChild(li); };
+      key(["▲", "▼"], "switch lanes"); key(["Space"], "jump"); key(["1", "2", "3"], "pick a choice"); key(["P"], "pause"); key(["M"], "mute");
+      p.appendChild(keys);
+      p.appendChild(el("p", "p-note", "On a phone or tablet, swipe up or down to switch lanes and tap to jump."));
+      const go = btn("btn btn-primary", then ? "Got it, start running" : "Got it", () => { store.set("seenHow", true); closePanel(); if (then) then(); });
       go.dataset.focus = "1";
-      acts.appendChild(go);
-      p.appendChild(acts);
-    }, true);
+      p.appendChild(actions(go));
+    }, "wide");
   }
   function showBadges() {
     const owned = new Set(store.get("badges", []));
     openPanel(p => {
-      p.appendChild(tag("🏅 BADGE COLLECTION"));
-      p.appendChild(title(`${owned.size} of ${BADGES.length} collected`));
-      p.appendChild(el("p", "p-body", "Badges stay unlocked between runs. Hover or tap one to see how to earn it."));
-      const bg = el("div", "badges");
-      for (const b of BADGES) {
-        const d = el("div", "badge" + (owned.has(b.id) ? "" : " lockedb"));
-        d.title = b.how; d.tabIndex = 0;
-        d.appendChild(el("span", "be", b.emoji));
-        d.appendChild(document.createTextNode(b.name));
-        d.appendChild(el("div", null, b.how)).style.cssText = "font-size:11px;font-weight:500;margin-top:2px";
-        bg.appendChild(d);
-      }
-      p.appendChild(bg);
-      const acts = el("div", "p-actions");
+      p.appendChild(title("Your badge album"));
+      p.appendChild(el("p", "p-body", `${owned.size} of ${BADGES.length} collected. Badges stay in the album between runs.`));
+      p.appendChild(badgeGrid(owned));
       const c = btn("btn btn-primary", "Back", () => { closePanel(); $("btn-badges").focus(); });
-      c.dataset.focus = "1"; acts.appendChild(c); p.appendChild(acts);
-    }, true);
+      c.dataset.focus = "1"; p.appendChild(actions(c));
+    }, "wide");
   }
 
+  /* the little round chads that fall out when stamps are perforated */
   function confetti(n) {
     if (reducedMotion) return;
-    const cols = ["#ff8fd8", "#4cc9ff", "#ffd84d", "#2ee59d", "#7b5cff", "#ff5a5f"];
+    const cols = [INK.pink, INK.sky, INK.gold, INK.leaf, INK.red, INK.paper];
     for (let i = 0; i < n; i++) {
       const b = el("i", "confetti-bit");
-      b.style.left = Math.random() * 100 + "vw";
+      b.style.left = Math.random() * 100 + "%";
       b.style.background = pickOne(cols);
       b.style.animationDuration = rand(1.8, 3.4) + "s";
       b.style.animationDelay = rand(0, 0.8) + "s";
-      document.body.appendChild(b);
+      $("overlay").prepend(b);
       setTimeout(() => b.remove(), 4400);
     }
   }
@@ -532,13 +592,12 @@ const UI = (() => {
   function startGame() {
     Sfx.unlock();
     const goal = GOALS.find(g => g.id === pref.goal) || GOALS[0];
-    const runner = RUNNERS.find(r => r.id === pref.runner) || RUNNERS[0];
-    newRun(goal, runner);
+    newRun(goal, runnerNow());
     Render.clearFx();
     show("screen-game");
-    Render.resize();
     S.py = laneY(1);
     prev = {}; lastPowers = ""; lastTrip = null;
+    document.querySelectorAll(".gate-mark, .rush-mark").forEach(m => { m.hidden = true; });
     banner(null); countdown("");
     hud();
     if (musicWanted) Sfx.setMusic(true, 0);
@@ -554,7 +613,7 @@ const UI = (() => {
   }
 
   return { hud, tick, toast, streakUp, rush, banner, countdown, showPlan, showPayday, showClear, showShop, showPause, showEnd,
-           showHowTo, showBadges, startGame, setSound, buildTitle, get keyChoices() { return keyChoices; },
+           showHowTo, showBadges, startGame, setSound, buildTitle, runnerNow, get keyChoices() { return keyChoices; },
            get musicWanted() { return musicWanted; }, setMusic, prefs: pref };
 })();
 
@@ -619,8 +678,9 @@ function frame(now) {
     if (S.hudDirty) { S.hudDirty = false; UI.hud(); }
     UI.tick();
     Render.draw(dt);
-  }
+  } else if (S.mode === "title") Render.title(dt, UI.runnerNow());
   requestAnimationFrame(frame);
 }
+Render.resize();
 UI.buildTitle();
 requestAnimationFrame(frame);
